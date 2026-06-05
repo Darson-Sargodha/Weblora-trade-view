@@ -3,349 +3,279 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TradeView PK — PSX Portfolio Tracker</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<title>TradeView PK — Pakistan Stock Exchange</title>
 <style>
-  /* ── Reset & Base ── */
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  :root {
-    --bg:       #0a0c10;
-    --bg2:      #111419;
-    --bg3:      #181c23;
-    --border:   #1e2430;
-    --border2:  #252d3a;
-    --text:     #e2e8f0;
-    --muted:    #64748b;
-    --accent:   #3b82f6;
-    --green:    #22c55e;
-    --red:      #ef4444;
-    --amber:    #f59e0b;
-    --teal:     #14b8a6;
-    --font:     'Inter', system-ui, sans-serif;
-  }
+:root {
+  --bg:      #0a0c10;
+  --bg2:     #111419;
+  --bg3:     #181c23;
+  --border:  #1e2430;
+  --border2: #252d3a;
+  --text:    #e2e8f0;
+  --muted:   #64748b;
+  --accent:  #3b82f6;
+  --green:   #22c55e;
+  --red:     #ef4444;
+  --amber:   #f59e0b;
+}
 
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+html { font-size: 14px; background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; }
+body { min-height: 100vh; display: flex; flex-direction: column; }
 
-  html { font-size: 14px; background: var(--bg); color: var(--text); font-family: var(--font); }
-  body { min-height: 100vh; display: flex; flex-direction: column; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
 
-  /* ── Scrollbar ── */
-  ::-webkit-scrollbar { width: 4px; height: 4px; }
-  ::-webkit-scrollbar-track { background: var(--bg2); }
-  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+/* ── Topbar ── */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(10,12,16,0.95); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px; height: 50px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo { display: flex; align-items: center; gap: 8px; }
+.logo-mark {
+  width: 30px; height: 30px; background: var(--accent);
+  border-radius: 6px; display: grid; place-items: center;
+  font-weight: 700; font-size: 13px; color: #fff;
+}
+.logo-name { font-weight: 600; font-size: 15px; letter-spacing: -0.3px; }
+.logo-pk   { color: var(--accent); }
 
-  /* ── Layout ── */
-  .topbar {
-    position: sticky; top: 0; z-index: 100;
-    background: rgba(10,12,16,0.92);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border);
-    padding: 0 24px;
-    height: 52px;
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .logo { display: flex; align-items: center; gap: 8px; }
-  .logo-mark {
-    width: 28px; height: 28px; background: var(--accent);
-    border-radius: 6px; display: flex; align-items: center; justify-content: center;
-    font-weight: 600; font-size: 13px; color: #fff; letter-spacing: -0.5px;
-  }
-  .logo-text { font-weight: 600; font-size: 15px; letter-spacing: -0.3px; }
-  .logo-sub  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.topbar-mid { display: flex; gap: 4px; }
+.nav-btn {
+  background: none; border: none; color: var(--muted);
+  border-radius: 6px; padding: 6px 14px; font-size: 13px;
+  cursor: pointer; transition: all 0.12s; font-weight: 500;
+}
+.nav-btn:hover  { background: var(--bg3); color: var(--text); }
+.nav-btn.active { background: rgba(59,130,246,0.15); color: var(--accent); }
 
-  .topbar-right { display: flex; align-items: center; gap: 16px; }
-  .mkt-status {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 11px; color: var(--muted);
-  }
-  .status-dot {
-    width: 6px; height: 6px; border-radius: 50%;
-    background: var(--green); animation: pulse 2s infinite;
-  }
-  .status-dot.closed { background: var(--red); animation: none; }
-  @keyframes pulse {
-    0%,100% { opacity:1; } 50% { opacity:0.4; }
-  }
-  .refresh-btn {
-    background: var(--bg3); border: 1px solid var(--border2);
-    color: var(--muted); border-radius: 6px; padding: 5px 12px;
-    font-size: 12px; cursor: pointer; transition: all 0.15s;
-    display: flex; align-items: center; gap: 5px;
-  }
-  .refresh-btn:hover { background: var(--border); color: var(--text); }
-  .refresh-btn svg { transition: transform 0.5s; }
-  .refresh-btn.spinning svg { transform: rotate(360deg); }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.status-pill {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 20px; padding: 4px 10px; font-size: 11px;
+}
+.dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green); animation: blink 2s infinite;
+}
+.dot.off { background: var(--red); animation: none; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.3} }
 
-  .main { display: flex; flex: 1; }
+.refresh-btn {
+  background: var(--bg3); border: 1px solid var(--border2);
+  color: var(--muted); border-radius: 6px; padding: 5px 12px;
+  font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 5px;
+  transition: all 0.12s;
+}
+.refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+.spin { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
-  /* ── Sidebar ── */
-  .sidebar {
-    width: 220px; flex-shrink: 0;
-    background: var(--bg2);
-    border-right: 1px solid var(--border);
-    padding: 16px 0;
-    position: sticky; top: 52px; height: calc(100vh - 52px);
-    overflow-y: auto;
-  }
-  .nav-section { padding: 0 12px; margin-bottom: 20px; }
-  .nav-label { font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; padding: 0 8px; margin-bottom: 6px; }
-  .nav-item {
-    display: flex; align-items: center; gap: 8px;
-    padding: 7px 10px; border-radius: 6px; cursor: pointer;
-    color: var(--muted); font-size: 13px; transition: all 0.12s;
-    border: none; background: none; width: 100%; text-align: left;
-  }
-  .nav-item:hover  { background: var(--bg3); color: var(--text); }
-  .nav-item.active { background: rgba(59,130,246,0.12); color: var(--accent); }
-  .nav-item svg    { flex-shrink: 0; }
+/* ── Ticker ── */
+.ticker-wrap {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  height: 32px; display: flex; overflow: hidden;
+}
+.ticker-lbl {
+  background: var(--accent); color: #fff;
+  padding: 0 14px; display: grid; place-items: center;
+  font-size: 10px; font-weight: 700; letter-spacing: 1px;
+  flex-shrink: 0; white-space: nowrap;
+}
+.ticker-body { overflow: hidden; flex: 1; display: flex; align-items: center; }
+.ticker-track {
+  display: flex; gap: 32px; padding: 0 16px;
+  animation: slide 50s linear infinite; white-space: nowrap;
+}
+@keyframes slide { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+.tick { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.tick b { color: var(--text); }
+.tick span { font-size: 11px; }
+.up   { color: var(--green); }
+.down { color: var(--red); }
+.flat { color: var(--muted); }
 
-  /* ── Content ── */
-  .content { flex: 1; padding: 24px; overflow-x: hidden; min-width: 0; }
+/* ── Layout ── */
+.content { flex: 1; padding: 20px; }
+.tab-pane { display: none; }
+.tab-pane.show { display: block; }
 
-  /* ── Ticker tape ── */
-  .ticker-wrap {
-    background: var(--bg2); border: 1px solid var(--border);
-    border-radius: 8px; overflow: hidden; margin-bottom: 20px;
-    display: flex; height: 34px; align-items: center;
-  }
-  .ticker-label {
-    background: var(--accent); color: #fff; font-size: 10px; font-weight: 600;
-    letter-spacing: 0.5px; padding: 0 12px; height: 100%;
-    display: flex; align-items: center; flex-shrink: 0; white-space: nowrap;
-  }
-  .ticker-scroll { overflow: hidden; flex: 1; }
-  .ticker-inner {
-    display: flex; gap: 28px; padding: 0 16px;
-    animation: scrollLeft 40s linear infinite; white-space: nowrap;
-    align-items: center; height: 34px;
-  }
-  @keyframes scrollLeft {
-    0%   { transform: translateX(0); }
-    100% { transform: translateX(-50%); }
-  }
-  .ticker-item { display: flex; gap: 6px; align-items: center; font-size: 12px; }
-  .ticker-sym  { font-weight: 600; color: var(--text); }
-  .ticker-price { color: var(--muted); font-family: 'JetBrains Mono', monospace; }
-  .up   { color: var(--green); }
-  .down { color: var(--red);   }
+/* ── Stat cards ── */
+.stat-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 18px; }
+.stat-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 16px;
+}
+.stat-lbl  { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.stat-val  { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+.stat-sub  { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.stat-val.pos { color: var(--green); }
+.stat-val.neg { color: var(--red); }
 
-  /* ── Section header ── */
-  .section-head {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 14px;
-  }
-  .section-title { font-size: 15px; font-weight: 600; letter-spacing: -0.2px; }
-  .section-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+/* ── Panels ── */
+.row2 { display: grid; grid-template-columns: 1fr 320px; gap: 16px; margin-bottom: 18px; }
+.panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.panel-hd {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 11px 16px; border-bottom: 1px solid var(--border);
+}
+.panel-title { font-size: 13px; font-weight: 600; }
+.panel-body  { padding: 0; }
 
-  /* ── Metric cards ── */
-  .metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
-  .metric-card {
-    background: var(--bg2); border: 1px solid var(--border);
-    border-radius: 10px; padding: 14px 16px;
-    transition: border-color 0.15s;
-  }
-  .metric-card:hover { border-color: var(--border2); }
-  .metric-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
-  .metric-val   { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; font-family: 'JetBrains Mono', monospace; }
-  .metric-sub   { font-size: 11px; color: var(--muted); margin-top: 4px; }
-  .metric-val.pos { color: var(--green); }
-  .metric-val.neg { color: var(--red);   }
+/* ── Filter pills ── */
+.pills { display: flex; gap: 5px; }
+.pill-btn {
+  background: none; border: 1px solid var(--border2);
+  color: var(--muted); border-radius: 20px; padding: 3px 12px;
+  font-size: 11px; cursor: pointer; transition: all 0.12s;
+}
+.pill-btn:hover  { border-color: var(--muted); color: var(--text); }
+.pill-btn.on     { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-  /* ── Panels grid ── */
-  .panels { display: grid; grid-template-columns: 1fr 340px; gap: 16px; margin-bottom: 20px; }
+/* ── Tables ── */
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead th {
+  padding: 8px 10px; text-align: right;
+  color: var(--muted); font-weight: 500; font-size: 11px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap; cursor: pointer; user-select: none;
+  text-transform: uppercase; letter-spacing: 0.3px;
+}
+thead th:first-child { text-align: left; padding-left: 16px; }
+thead th:last-child  { padding-right: 16px; }
+thead th:hover       { color: var(--text); }
 
-  .panel {
-    background: var(--bg2); border: 1px solid var(--border);
-    border-radius: 10px; overflow: hidden;
-  }
-  .panel-head {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 12px 16px; border-bottom: 1px solid var(--border);
-  }
-  .panel-title { font-size: 13px; font-weight: 600; }
-  .panel-body  { padding: 16px; }
+tbody tr { border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.08s; }
+tbody tr:last-child  { border-bottom: none; }
+tbody tr:hover       { background: rgba(255,255,255,0.025); }
 
-  /* ── Chart ── */
-  .chart-wrap { position: relative; width: 100%; height: 200px; }
+td { padding: 8px 10px; text-align: right; }
+td:first-child { text-align: left; padding-left: 16px; }
+td:last-child  { padding-right: 16px; }
 
-  /* ── Market Watch Table ── */
-  .mw-filters { display: flex; gap: 6px; }
-  .filter-btn {
-    background: transparent; border: 1px solid var(--border2);
-    color: var(--muted); border-radius: 20px; padding: 3px 12px;
-    font-size: 11px; cursor: pointer; transition: all 0.12s;
-  }
-  .filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .filter-btn:hover:not(.active) { border-color: var(--muted); color: var(--text); }
+.sym-tag { font-weight: 600; font-size: 13px; }
+.badge {
+  display: inline-block; padding: 2px 7px; border-radius: 4px;
+  font-size: 11px; font-weight: 500;
+}
+.badge.pos { background: rgba(34,197,94,0.12); color: var(--green); }
+.badge.neg { background: rgba(239,68,68,0.12);  color: var(--red); }
+.badge.flat { background: rgba(100,116,139,0.12); color: var(--muted); }
 
-  .mw-search {
-    background: var(--bg3); border: 1px solid var(--border2);
-    color: var(--text); border-radius: 6px; padding: 5px 10px;
-    font-size: 12px; width: 160px; outline: none;
-    transition: border-color 0.12s;
-  }
-  .mw-search:focus { border-color: var(--accent); }
-  .mw-search::placeholder { color: var(--muted); }
+/* ── Index items ── */
+.idx-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 13px 16px; border-bottom: 1px solid var(--border);
+}
+.idx-item:last-child { border-bottom: none; }
+.idx-name { font-weight: 600; font-size: 13px; }
+.idx-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.idx-pct  { font-size: 16px; font-weight: 600; text-align: right; }
 
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  thead th {
-    text-align: right; padding: 8px 10px;
-    color: var(--muted); font-weight: 500; font-size: 11px;
-    border-bottom: 1px solid var(--border);
-    white-space: nowrap; cursor: pointer; user-select: none;
-    letter-spacing: 0.3px; text-transform: uppercase;
-  }
-  thead th:first-child { text-align: left; }
-  thead th:hover { color: var(--text); }
-  thead th.sorted { color: var(--accent); }
+/* ── Searchbar ── */
+.search-input {
+  background: var(--bg3); border: 1px solid var(--border2);
+  color: var(--text); border-radius: 6px; padding: 5px 10px;
+  font-size: 12px; outline: none; width: 150px; transition: border-color 0.12s;
+}
+.search-input:focus     { border-color: var(--accent); }
+.search-input::placeholder { color: var(--muted); }
 
-  tbody tr {
-    transition: background 0.08s;
-    border-bottom: 1px solid var(--border);
-  }
-  tbody tr:last-child { border-bottom: none; }
-  tbody tr:hover { background: rgba(255,255,255,0.02); }
+/* ── MW controls ── */
+.mw-controls {
+  display: flex; gap: 10px; align-items: center;
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.mw-count { font-size: 12px; color: var(--muted); margin-left: auto; }
 
-  td {
-    padding: 9px 10px; text-align: right;
-    font-family: 'JetBrains Mono', monospace; font-size: 12px;
-  }
-  td:first-child { text-align: left; font-family: var(--font); }
+/* ── Portfolio ── */
+.port-metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 16px; }
 
-  .sym-cell { display: flex; align-items: center; gap: 8px; }
-  .sym-name { font-weight: 600; font-size: 13px; color: var(--text); }
-  .sym-sector { font-size: 10px; color: var(--muted); margin-top: 1px; }
+.add-form {
+  display: flex; gap: 8px; padding: 12px 16px;
+  border-top: 1px solid var(--border); flex-wrap: wrap;
+}
+.add-form input {
+  background: var(--bg3); border: 1px solid var(--border2);
+  color: var(--text); border-radius: 6px; padding: 7px 10px;
+  font-size: 12px; outline: none; transition: border-color 0.12s;
+}
+.add-form input:focus { border-color: var(--accent); }
+.add-form input::placeholder { color: var(--muted); }
+#fSym   { width: 90px; text-transform: uppercase; }
+#fQty   { width: 80px; }
+#fRate  { width: 100px; }
 
-  .pill {
-    display: inline-block; padding: 2px 7px; border-radius: 4px;
-    font-size: 11px; font-weight: 500; font-family: var(--font);
-  }
-  .pill.pos { background: rgba(34,197,94,0.12); color: var(--green); }
-  .pill.neg { background: rgba(239,68,68,0.12);  color: var(--red);   }
+.btn-primary {
+  background: var(--accent); color: #fff; border: none;
+  border-radius: 6px; padding: 7px 16px; font-size: 12px;
+  cursor: pointer; font-weight: 500; white-space: nowrap;
+  transition: opacity .15s;
+}
+.btn-primary:hover { opacity: .85; }
+.btn-ghost {
+  background: none; border: 1px solid var(--border2);
+  color: var(--muted); border-radius: 6px; padding: 7px 14px;
+  font-size: 12px; cursor: pointer; transition: all .12s;
+  white-space: nowrap;
+}
+.btn-ghost:hover { border-color: var(--muted); color: var(--text); }
 
-  .flash-green { animation: flashG 0.5s; }
-  .flash-red   { animation: flashR 0.5s; }
-  @keyframes flashG { 0%,100%{background:transparent} 50%{background:rgba(34,197,94,0.15)} }
-  @keyframes flashR { 0%,100%{background:transparent} 50%{background:rgba(239,68,68,0.15)} }
+.del-btn {
+  background: none; border: none; color: var(--muted);
+  cursor: pointer; padding: 3px 7px; border-radius: 4px; font-size: 13px;
+  transition: all .12s;
+}
+.del-btn:hover { color: var(--red); background: rgba(239,68,68,.1); }
 
-  /* ── Index Panel ── */
-  .index-item {
-    padding: 12px 0; border-bottom: 1px solid var(--border);
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  .index-item:last-child { border-bottom: none; }
-  .index-name  { font-size: 13px; font-weight: 600; }
-  .index-val   { font-size: 18px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
-  .index-chg   { font-size: 12px; text-align: right; margin-top: 2px; }
+/* ── Alloc ── */
+.alloc-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;
+}
+.alloc-bar-wrap { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; display: flex; gap: 1px; margin: 8px 0 10px; }
+.alloc-seg { height: 100%; transition: width .4s; }
+.alloc-legend { display: flex; flex-wrap: wrap; gap: 12px; }
+.al-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+.al-dot  { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
 
-  /* ── Portfolio Section ── */
-  .port-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 20px; }
-  .port-head {
-    padding: 12px 16px; border-bottom: 1px solid var(--border);
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  .port-body { padding: 0; }
+/* ── Loading / empty ── */
+.loading-row { text-align: center; padding: 40px; color: var(--muted); font-size: 13px; }
+.skel { background: var(--bg3); border-radius: 4px; animation: shimmer 1.5s infinite; }
+@keyframes shimmer { 0%{opacity:.5}50%{opacity:1}100%{opacity:.5} }
 
-  .add-row {
-    display: flex; gap: 8px; padding: 12px 16px;
-    border-top: 1px solid var(--border);
-    flex-wrap: wrap;
-  }
-  .add-row input, .add-row select {
-    background: var(--bg3); border: 1px solid var(--border2);
-    color: var(--text); border-radius: 6px; padding: 6px 10px;
-    font-size: 12px; outline: none; transition: border-color 0.12s;
-  }
-  .add-row input:focus, .add-row select:focus { border-color: var(--accent); }
-  .add-row input::placeholder { color: var(--muted); }
-  #inpSym { width: 100px; text-transform: uppercase; }
-  #inpQty { width: 80px; }
-  #inpAvg { width: 90px; }
+/* ── Toast ── */
+#toast {
+  position: fixed; bottom: 18px; right: 18px; z-index: 9999;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 9px 16px; font-size: 12px;
+  opacity: 0; transform: translateY(6px); transition: all .2s;
+  pointer-events: none; max-width: 260px;
+}
+#toast.show { opacity: 1; transform: translateY(0); }
 
-  .btn {
-    background: var(--accent); color: #fff; border: none;
-    border-radius: 6px; padding: 6px 16px; font-size: 12px;
-    cursor: pointer; font-weight: 500; transition: opacity 0.12s;
-    display: flex; align-items: center; gap: 5px;
-  }
-  .btn:hover { opacity: 0.85; }
-  .btn.danger { background: var(--red); }
-  .btn.outline {
-    background: transparent; border: 1px solid var(--border2);
-    color: var(--muted);
-  }
-  .btn.outline:hover { border-color: var(--muted); color: var(--text); }
+/* ── Footer ── */
+footer {
+  background: var(--bg2); border-top: 1px solid var(--border);
+  padding: 10px 20px; font-size: 11px; color: var(--muted);
+  display: flex; justify-content: space-between;
+}
+footer a { color: var(--accent); text-decoration: none; }
 
-  .del-btn {
-    background: none; border: none; color: var(--muted);
-    cursor: pointer; padding: 2px 6px; border-radius: 4px;
-    font-size: 14px; transition: all 0.12s;
-  }
-  .del-btn:hover { color: var(--red); background: rgba(239,68,68,0.1); }
-
-  /* ── Alloc bar ── */
-  .alloc-wrap { margin-bottom: 20px; }
-  .alloc-bar  {
-    display: flex; height: 6px; border-radius: 3px;
-    overflow: hidden; margin-bottom: 10px; gap: 1px;
-    background: var(--bg3);
-  }
-  .alloc-seg   { height: 100%; transition: width 0.4s ease; }
-  .alloc-items { display: flex; flex-wrap: wrap; gap: 12px; }
-  .alloc-item  { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
-  .alloc-dot   { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
-
-  /* ── Toast ── */
-  .toast {
-    position: fixed; bottom: 20px; right: 20px; z-index: 999;
-    background: var(--bg3); border: 1px solid var(--border2);
-    color: var(--text); border-radius: 8px; padding: 10px 16px;
-    font-size: 12px; opacity: 0; transform: translateY(8px);
-    transition: all 0.2s; pointer-events: none;
-  }
-  .toast.show { opacity: 1; transform: translateY(0); }
-
-  /* ── Footer ── */
-  .footer {
-    background: var(--bg2); border-top: 1px solid var(--border);
-    padding: 12px 24px; font-size: 11px; color: var(--muted);
-    display: flex; justify-content: space-between; align-items: center;
-  }
-
-  /* ── Tab system ── */
-  .tab-bar { display: flex; gap: 2px; background: var(--bg3); border-radius: 8px; padding: 3px; margin-bottom: 16px; }
-  .tab-btn {
-    flex: 1; background: none; border: none; color: var(--muted);
-    border-radius: 6px; padding: 6px 12px; font-size: 12px;
-    cursor: pointer; transition: all 0.12s; font-weight: 500;
-  }
-  .tab-btn.active { background: var(--bg2); color: var(--text); }
-  .tab-content > div { display: none; }
-  .tab-content > div.active { display: block; }
-
-  /* ── Responsive ── */
-  @media(max-width:900px) {
-    .sidebar { display: none; }
-    .metrics { grid-template-columns: repeat(2,1fr); }
-    .panels  { grid-template-columns: 1fr; }
-  }
-  @media(max-width:600px) {
-    .content { padding: 12px; }
-    .metrics { grid-template-columns: 1fr 1fr; }
-    .topbar  { padding: 0 12px; }
-  }
-
-  /* ── Loading skeleton ── */
-  .skel {
-    background: linear-gradient(90deg, var(--bg3) 25%, var(--border) 50%, var(--bg3) 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.5s infinite;
-    border-radius: 4px;
-  }
-  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
-
-  .empty-msg { text-align: center; color: var(--muted); padding: 32px 0; font-size: 13px; }
+/* ── Responsive ── */
+@media(max-width:900px) { .row2 { grid-template-columns: 1fr; } }
+@media(max-width:640px) {
+  .stat-row, .port-metrics { grid-template-columns: 1fr 1fr; }
+  .topbar-mid { display: none; }
+  .content { padding: 12px; }
+}
 </style>
 </head>
 <body>
@@ -354,682 +284,586 @@
 <header class="topbar">
   <div class="logo">
     <div class="logo-mark">TV</div>
-    <div>
-      <div class="logo-text">TradeView PK</div>
-    </div>
+    <div class="logo-name">TradeView<span class="logo-pk"> PK</span></div>
   </div>
+  <nav class="topbar-mid">
+    <button class="nav-btn active" onclick="goTab('dashboard',this)">Dashboard</button>
+    <button class="nav-btn" onclick="goTab('marketwatch',this)">Market Watch</button>
+    <button class="nav-btn" onclick="goTab('portfolio',this)">Portfolio</button>
+  </nav>
   <div class="topbar-right">
-    <div class="mkt-status">
-      <div class="status-dot" id="statusDot"></div>
-      <span id="statusText">—</span>
+    <div class="status-pill">
+      <div class="dot" id="statusDot"></div>
+      <span id="statusTxt">—</span>
     </div>
-    <div style="font-size:11px;color:var(--muted);" id="clockEl">—</div>
-    <button class="refresh-btn" onclick="fetchAll()" id="refreshBtn">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+    <span style="font-size:11px;color:var(--muted)" id="clockEl"></span>
+    <button class="refresh-btn" id="refBtn" onclick="loadData()">
+      <svg id="refIco" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M3 12a9 9 0 019-9 9.75 9.75 0 016.74 2.74L21 8"/>
+        <path d="M21 3v5h-5"/>
+        <path d="M21 12a9 9 0 01-9 9 9.75 9.75 0 01-6.74-2.74L3 16"/>
+        <path d="M8 16H3v5"/>
+      </svg>
       Refresh
     </button>
-    <div id="lastFetchEl" style="font-size:11px;color:var(--muted);">—</div>
+    <span style="font-size:11px;color:var(--muted)" id="updEl"></span>
   </div>
 </header>
 
-<div class="main">
-  <!-- Sidebar -->
-  <nav class="sidebar">
-    <div class="nav-section">
-      <div class="nav-label">Menu</div>
-      <button class="nav-item active" onclick="showTab('dashboard',this)">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        Dashboard
-      </button>
-      <button class="nav-item" onclick="showTab('marketwatch',this)">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        Market Watch
-      </button>
-      <button class="nav-item" onclick="showTab('portfolio',this)">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-        My Portfolio
-      </button>
+<!-- Ticker -->
+<div class="ticker-wrap">
+  <div class="ticker-lbl">PSX LIVE</div>
+  <div class="ticker-body">
+    <div class="ticker-track" id="tickerTrack">
+      <span style="color:var(--muted);font-size:12px;">Loading market data…</span>
     </div>
-    <div class="nav-section">
-      <div class="nav-label">Indices</div>
-      <div id="sideIndices" style="padding:0 8px; font-size:12px;">
-        <div class="skel" style="height:14px;margin:6px 0;width:80%"></div>
-        <div class="skel" style="height:14px;margin:6px 0;width:60%"></div>
-        <div class="skel" style="height:14px;margin:6px 0;width:70%"></div>
+  </div>
+</div>
+
+<!-- Main content -->
+<main class="content">
+
+  <!-- ── DASHBOARD ── -->
+  <div id="tab-dashboard" class="tab-pane show">
+    <div class="stat-row" id="statsRow">
+      <div class="stat-card"><div class="stat-lbl">Active Stocks</div><div class="stat-val skel" style="height:28px;width:80px;">&nbsp;</div></div>
+      <div class="stat-card"><div class="stat-lbl">Total Volume</div><div class="stat-val skel" style="height:28px;width:80px;">&nbsp;</div></div>
+      <div class="stat-card"><div class="stat-lbl">Gainers</div><div class="stat-val skel" style="height:28px;width:50px;">&nbsp;</div></div>
+      <div class="stat-card"><div class="stat-lbl">Losers</div><div class="stat-val skel" style="height:28px;width:50px;">&nbsp;</div></div>
+    </div>
+
+    <div class="row2">
+      <div class="panel">
+        <div class="panel-hd">
+          <span class="panel-title">Top Movers</span>
+          <div class="pills">
+            <button class="pill-btn on" onclick="setMovTab('g',this)">Gainers</button>
+            <button class="pill-btn" onclick="setMovTab('l',this)">Losers</button>
+            <button class="pill-btn" onclick="setMovTab('v',this)">Volume</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr>
+              <th>Symbol</th><th>Rate</th><th>Chg</th><th>Chg%</th><th>Volume</th>
+            </tr></thead>
+            <tbody id="moversBody"><tr><td colspan="5" class="loading-row">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hd"><span class="panel-title">Market Indices</span></div>
+        <div id="idxPanel"><div class="loading-row">Loading…</div></div>
       </div>
     </div>
-  </nav>
+  </div>
 
-  <!-- Content -->
-  <main class="content">
-
-    <!-- Ticker tape -->
-    <div class="ticker-wrap">
-      <div class="ticker-label">LIVE</div>
-      <div class="ticker-scroll">
-        <div class="ticker-inner" id="tickerInner">
-          <span style="color:var(--muted);font-size:12px;">Loading market data…</span>
+  <!-- ── MARKET WATCH ── -->
+  <div id="tab-marketwatch" class="tab-pane">
+    <div class="panel">
+      <div class="mw-controls">
+        <input class="search-input" id="mwSearch" placeholder="Search symbol…" oninput="renderMW()">
+        <div class="pills">
+          <button class="pill-btn on" onclick="setMWF('all',this)">All</button>
+          <button class="pill-btn" onclick="setMWF('up',this)">Gainers</button>
+          <button class="pill-btn" onclick="setMWF('down',this)">Losers</button>
+          <button class="pill-btn" onclick="setMWF('flat',this)">Flat</button>
         </div>
+        <span class="mw-count" id="mwCount">—</span>
+      </div>
+      <div style="overflow-x:auto; max-height:72vh; overflow-y:auto;">
+        <table id="mwTable">
+          <thead style="position:sticky;top:0;background:var(--bg2);z-index:2;">
+            <tr>
+              <th onclick="sortMW('SYMBOL')">Symbol</th>
+              <th onclick="sortMW('LDCP')">LDCP</th>
+              <th onclick="sortMW('OPEN')">Open</th>
+              <th onclick="sortMW('HIGH')">High</th>
+              <th onclick="sortMW('LOW')">Low</th>
+              <th onclick="sortMW('CURRENT')">Current</th>
+              <th onclick="sortMW('CHANGE')">Change</th>
+              <th onclick="sortMW('CHANGE_P')">Chg%</th>
+              <th onclick="sortMW('VOLUME')">Volume</th>
+            </tr>
+          </thead>
+          <tbody id="mwBody"><tr><td colspan="9" class="loading-row">Loading…</td></tr></tbody>
+        </table>
       </div>
     </div>
+  </div>
 
-    <!-- Tab contents -->
-    <div class="tab-content">
+  <!-- ── PORTFOLIO ── -->
+  <div id="tab-portfolio" class="tab-pane">
+    <div class="port-metrics">
+      <div class="stat-card"><div class="stat-lbl">Total Value</div><div class="stat-val" id="pv">—</div><div class="stat-sub">PKR</div></div>
+      <div class="stat-card"><div class="stat-lbl">Cost Basis</div><div class="stat-val" id="pc">—</div><div class="stat-sub">PKR</div></div>
+      <div class="stat-card"><div class="stat-lbl">Unrealized P&L</div><div class="stat-val" id="pp">—</div><div class="stat-sub" id="ppp">—</div></div>
+      <div class="stat-card"><div class="stat-lbl">Day Change</div><div class="stat-val" id="pd">—</div><div class="stat-sub" id="pdp">—</div></div>
+    </div>
 
-      <!-- ===== DASHBOARD ===== -->
-      <div id="tab-dashboard" class="active">
+    <div class="alloc-card">
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:600;">Allocation</div>
+      <div class="alloc-bar-wrap" id="allocBar"><div style="width:100%;background:var(--bg3)"></div></div>
+      <div class="alloc-legend" id="allocLeg"><span style="color:var(--muted);font-size:12px;">Add holdings to see allocation</span></div>
+    </div>
 
-        <div class="metrics" id="metricsRow">
-          <div class="metric-card"><div class="metric-label">KSE-100</div><div class="metric-val skel" style="height:28px;width:120px;">&nbsp;</div><div class="metric-sub">—</div></div>
-          <div class="metric-card"><div class="metric-label">Total Volume</div><div class="metric-val skel" style="height:28px;width:120px;">&nbsp;</div><div class="metric-sub">—</div></div>
-          <div class="metric-card"><div class="metric-label">Gainers</div><div class="metric-val skel" style="height:28px;width:60px;">&nbsp;</div></div>
-          <div class="metric-card"><div class="metric-label">Losers</div><div class="metric-val skel" style="height:28px;width:60px;">&nbsp;</div></div>
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Holdings</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div class="pills">
+            <button class="pill-btn on" onclick="setPF('all',this)">All</button>
+            <button class="pill-btn" onclick="setPF('profit',this)">Profit</button>
+            <button class="pill-btn" onclick="setPF('loss',this)">Loss</button>
+          </div>
+          <button class="btn-ghost" onclick="exportCSV()" style="font-size:11px;padding:4px 10px;">↓ CSV</button>
         </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>Symbol</th><th>Qty</th><th>Avg Rate</th><th>Mkt Rate</th>
+            <th>Mkt Value</th><th>Unrealized</th><th>Return%</th><th>Day Chg%</th><th></th>
+          </tr></thead>
+          <tbody id="portBody"><tr><td colspan="9" class="loading-row">Add your first holding below ↓</td></tr></tbody>
+        </table>
+      </div>
+      <div class="add-form">
+        <input id="fSym" placeholder="SYMBOL" maxlength="12" oninput="this.value=this.value.toUpperCase()">
+        <input id="fQty" type="number" placeholder="Qty" min="1">
+        <input id="fRate" type="number" placeholder="Avg Rate" min="0.01" step="0.01">
+        <button class="btn-primary" onclick="addHolding()">+ Add Holding</button>
+        <button class="btn-ghost" onclick="clearAllH()">Clear All</button>
+      </div>
+    </div>
+  </div>
 
-        <div class="panels">
-          <!-- Top Movers -->
-          <div class="panel">
-            <div class="panel-head">
-              <div class="panel-title">Top Movers</div>
-              <div class="mw-filters">
-                <button class="filter-btn active" onclick="setMoverTab('gainers',this)">Gainers</button>
-                <button class="filter-btn" onclick="setMoverTab('losers',this)">Losers</button>
-                <button class="filter-btn" onclick="setMoverTab('volume',this)">Volume</button>
-              </div>
-            </div>
-            <div class="panel-body" style="padding:0;">
-              <table>
-                <thead><tr>
-                  <th style="text-align:left;padding-left:16px">Symbol</th>
-                  <th>Rate</th>
-                  <th>Change</th>
-                  <th>Chg%</th>
-                  <th style="padding-right:16px">Volume</th>
-                </tr></thead>
-                <tbody id="moversBody" style="font-size:12px;">
-                  <tr><td colspan="5" class="empty-msg">Loading…</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+</main>
 
-          <!-- Indices -->
-          <div class="panel">
-            <div class="panel-head"><div class="panel-title">Indices</div></div>
-            <div class="panel-body" id="indicesPanel">
-              <div class="skel" style="height:60px;margin-bottom:8px;"></div>
-              <div class="skel" style="height:60px;margin-bottom:8px;"></div>
-              <div class="skel" style="height:60px;"></div>
-            </div>
-          </div>
-        </div>
-
-      </div><!-- /dashboard -->
-
-      <!-- ===== MARKET WATCH ===== -->
-      <div id="tab-marketwatch">
-        <div class="section-head">
-          <div>
-            <div class="section-title">Market Watch</div>
-            <div class="section-sub" id="mwCount">Loading all PSX listed stocks…</div>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <input class="mw-search" id="mwSearch" placeholder="Search symbol…" oninput="renderMW()">
-            <div class="mw-filters">
-              <button class="filter-btn active" onclick="setMWFilter('all',this)">All</button>
-              <button class="filter-btn" onclick="setMWFilter('gainers',this)">Gainers</button>
-              <button class="filter-btn" onclick="setMWFilter('losers',this)">Losers</button>
-              <button class="filter-btn" onclick="setMWFilter('unchanged',this)">Flat</button>
-            </div>
-          </div>
-        </div>
-        <div class="panel" style="overflow:hidden;">
-          <div style="overflow-x:auto;max-height:70vh;overflow-y:auto;">
-            <table id="mwTable">
-              <thead style="position:sticky;top:0;background:var(--bg2);z-index:2;">
-                <tr>
-                  <th onclick="sortMW('SYMBOL')" style="text-align:left;padding-left:16px">Symbol ↕</th>
-                  <th onclick="sortMW('LDCP')">LDCP ↕</th>
-                  <th onclick="sortMW('OPEN')">Open ↕</th>
-                  <th onclick="sortMW('HIGH')">High ↕</th>
-                  <th onclick="sortMW('LOW')">Low ↕</th>
-                  <th onclick="sortMW('CURRENT')">Current ↕</th>
-                  <th onclick="sortMW('CHANGE')">Change ↕</th>
-                  <th onclick="sortMW('CHANGE_P')">Chg% ↕</th>
-                  <th onclick="sortMW('VOLUME')" style="padding-right:16px">Volume ↕</th>
-                </tr>
-              </thead>
-              <tbody id="mwBody">
-                <tr><td colspan="9" class="empty-msg">Loading…</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div><!-- /marketwatch -->
-
-      <!-- ===== PORTFOLIO ===== -->
-      <div id="tab-portfolio">
-        <div class="section-head">
-          <div>
-            <div class="section-title">My Portfolio</div>
-            <div class="section-sub">Rates from PSX (15–20 min delayed)</div>
-          </div>
-          <button class="btn outline" onclick="exportCSV()">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Export CSV
-          </button>
-        </div>
-
-        <!-- Port metrics -->
-        <div class="metrics" id="portMetrics">
-          <div class="metric-card"><div class="metric-label">Total Value</div><div class="metric-val" id="pm-val">—</div><div class="metric-sub">PKR</div></div>
-          <div class="metric-card"><div class="metric-label">Cost Basis</div><div class="metric-val" id="pm-cost">—</div><div class="metric-sub">PKR</div></div>
-          <div class="metric-card"><div class="metric-label">Unrealized P&L</div><div class="metric-val" id="pm-pnl">—</div><div class="metric-sub" id="pm-pnlp">—</div></div>
-          <div class="metric-card"><div class="metric-label">Day Change</div><div class="metric-val" id="pm-day">—</div><div class="metric-sub" id="pm-dayp">—</div></div>
-        </div>
-
-        <!-- Alloc bar -->
-        <div class="alloc-wrap panel" style="padding:14px 16px;">
-          <div style="font-size:12px;font-weight:600;margin-bottom:10px;color:var(--muted);letter-spacing:0.4px;text-transform:uppercase;font-size:11px;">Allocation</div>
-          <div class="alloc-bar" id="allocBar"></div>
-          <div class="alloc-items" id="allocItems"></div>
-        </div>
-
-        <!-- Holdings table -->
-        <div class="port-section">
-          <div class="port-head">
-            <div class="panel-title">Holdings</div>
-            <div class="mw-filters">
-              <button class="filter-btn active" onclick="setPortFilter('all',this)">All</button>
-              <button class="filter-btn" onclick="setPortFilter('profit',this)">Profit</button>
-              <button class="filter-btn" onclick="setPortFilter('loss',this)">Loss</button>
-            </div>
-          </div>
-          <div class="port-body" style="overflow-x:auto;">
-            <table id="portTable">
-              <thead>
-                <tr>
-                  <th style="text-align:left;padding-left:16px">Symbol</th>
-                  <th>Qty</th>
-                  <th>Avg Rate</th>
-                  <th>Mkt Rate</th>
-                  <th>Mkt Value</th>
-                  <th>Unrealized</th>
-                  <th>Unreal%</th>
-                  <th>Day Chg</th>
-                  <th style="padding-right:16px"></th>
-                </tr>
-              </thead>
-              <tbody id="portBody">
-                <tr><td colspan="9" class="empty-msg">Add your first holding below ↓</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <!-- Add row -->
-          <div class="add-row">
-            <input id="inpSym" placeholder="SYMBOL" maxlength="10">
-            <input id="inpQty" type="number" placeholder="Qty" min="1">
-            <input id="inpAvg" type="number" placeholder="Avg Rate" min="0.01" step="0.01">
-            <button class="btn" onclick="addHolding()">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              Add Holding
-            </button>
-            <button class="btn outline" onclick="clearAll()">Clear All</button>
-          </div>
-        </div>
-      </div><!-- /portfolio -->
-
-    </div><!-- /tab-content -->
-
-  </main>
-</div><!-- /main -->
-
-<footer class="footer">
-  <span>TradeView PK — Data from <a href="https://dps.psx.com.pk" target="_blank" style="color:var(--accent);text-decoration:none;">dps.psx.com.pk</a> (15–20 min delayed)</span>
-  <span id="footerCount">—</span>
+<footer>
+  <span>Data source: <a href="https://dps.psx.com.pk" target="_blank">dps.psx.com.pk</a> — 15–20 min delayed</span>
+  <span id="footCnt">—</span>
 </footer>
-
-<div class="toast" id="toast"></div>
+<div id="toast"></div>
 
 <script>
-// ── State ──────────────────────────────────────────────
-let allStocks   = [];   // raw market watch data
-let mwFilter    = 'all';
-let mwSort      = { col:'VOLUME', dir:-1 };
-let moverTab    = 'gainers';
-let portFilter  = 'all';
-let portHoldings = JSON.parse(localStorage.getItem('tvpk_holdings') || '[]');
-let chartObj    = null;
-let autoRefreshTimer = null;
+// ────────────────────────────────────────────────
+// CONFIG — Change this after Netlify deploy
+// ────────────────────────────────────────────────
+// AUTO-DETECT: works both locally (uses fallback) and on Netlify
+const IS_NETLIFY = window.location.hostname !== 'localhost' &&
+                   window.location.hostname !== '127.0.0.1' &&
+                   !window.location.hostname.startsWith('192.168');
 
-// PSX CORS proxy — using allorigins (free, no key needed)
-const PROXY = url => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
-const MW_URL = 'https://dps.psx.com.pk/market-watch';
+// Your Netlify site URL after deployment (update this)
+const SITE_URL = window.location.origin;
 
-// ── Clock ──────────────────────────────────────────────
-function updateClock() {
+// API endpoint
+const API = IS_NETLIFY
+  ? `${SITE_URL}/api/psx?endpoint=market-watch`
+  : null; // will use fallback proxies when running locally
+
+// Multiple fallback proxies to try in order
+const FALLBACK_PROXIES = [
+  url => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
+  url => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
+  url => `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
+];
+const PSX_MW = 'https://dps.psx.com.pk/market-watch';
+
+// ── State ────────────────────────────────────
+let stocks   = [];
+let mwFilter = 'all';
+let mwSort   = { col:'VOLUME', dir:-1 };
+let movTab   = 'g';
+let portF    = 'all';
+let holdings = JSON.parse(localStorage.getItem('tvpk_h') || '[]');
+let autoRef;
+
+const COLORS = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#14b8a6','#a78bfa','#fb923c','#e879f9','#34d399','#fcd34d'];
+
+// ── Clock ─────────────────────────────────────
+function tick() {
   const now = new Date();
-  const pk  = new Intl.DateTimeFormat('en-PK', {
-    timeZone:'Asia/Karachi', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false
-  }).format(now);
-  document.getElementById('clockEl').textContent = 'PKT ' + pk;
-  const h = parseInt(pk.split(':')[0]);
-  const d = now.toLocaleDateString('en-PK',{timeZone:'Asia/Karachi',weekday:'short'});
-  const isWeekday = !['Sat','Sun'].includes(d);
-  const isOpen = isWeekday && h >= 9 && h < 15;
-  const dot  = document.getElementById('statusDot');
-  const txt  = document.getElementById('statusText');
-  dot.className = 'status-dot' + (isOpen ? '' : ' closed');
-  txt.textContent = isOpen ? 'Market Open' : 'Market Closed';
+  const fmt = new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  const t = fmt.format(now);
+  document.getElementById('clockEl').textContent = 'PKT ' + t;
+  const h = parseInt(t);
+  const wd = new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Karachi',weekday:'short'}).format(now);
+  const open = !['Sat','Sun'].includes(wd) && h >= 9 && h < 15;
+  document.getElementById('statusDot').className = 'dot' + (open?'':' off');
+  document.getElementById('statusTxt').textContent = open ? 'Market Open' : 'Market Closed';
 }
-setInterval(updateClock, 1000);
-updateClock();
+setInterval(tick, 1000); tick();
 
-// ── Parse HTML table from PSX ─────────────────────────
-function parsePSXTable(html) {
-  const parser = new DOMParser();
-  const doc    = parser.parseFromString(html, 'text/html');
-  const rows   = doc.querySelectorAll('table tbody tr, table tr');
-  const stocks = [];
+// ── Fetch with fallback ───────────────────────
+async function fetchPSX() {
+  // Try Netlify function first
+  if (IS_NETLIFY) {
+    try {
+      const r = await fetch(API);
+      if (r.ok) return await r.text();
+    } catch(e) { /* fall through */ }
+  }
 
-  rows.forEach(row => {
-    const cells = row.querySelectorAll('td');
-    if (cells.length < 9) return;
-    const sym = cells[0].textContent.replace(/\s+/g,'').replace('NC','').trim();
+  // Try each fallback proxy
+  for (const proxy of FALLBACK_PROXIES) {
+    try {
+      const r = await fetch(proxy(PSX_MW), { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) continue;
+      const ct = r.headers.get('content-type') || '';
+      if (ct.includes('json')) {
+        const j = await r.json();
+        const html = j.contents || j.data || '';
+        if (html.includes('<table')) return html;
+      } else {
+        const t = await r.text();
+        if (t.includes('<table')) return t;
+      }
+    } catch(e) { /* try next */ }
+  }
+
+  throw new Error('All proxies failed. Try opening the site on Netlify instead of locally.');
+}
+
+// ── Parse HTML table ─────────────────────────
+function parse(html) {
+  const d = new DOMParser().parseFromString(html, 'text/html');
+  const out = [];
+  d.querySelectorAll('table tr').forEach(tr => {
+    const td = tr.querySelectorAll('td');
+    if (td.length < 8) return;
+    const sym = td[0].textContent.replace(/\s+/g,'').replace('NC','').trim();
     if (!sym || sym === 'SYMBOL') return;
-    const p = t => parseFloat(t.replace(/,/g,'')) || 0;
-    stocks.push({
+    const n = s => parseFloat(s.replace(/,/g,'')) || 0;
+    out.push({
       SYMBOL:   sym,
-      SECTOR:   cells[1] ? cells[1].textContent.trim() : '—',
-      LDCP:     p(cells[3]?.textContent || '0'),
-      OPEN:     p(cells[4]?.textContent || '0'),
-      HIGH:     p(cells[5]?.textContent || '0'),
-      LOW:      p(cells[6]?.textContent || '0'),
-      CURRENT:  p(cells[7]?.textContent || '0'),
-      CHANGE:   p(cells[8]?.textContent || '0'),
-      CHANGE_P: parseFloat((cells[9]?.textContent||'0').replace('%','')) || 0,
-      VOLUME:   p(cells[10]?.textContent || '0'),
+      SECTOR:   td[1]?.textContent.trim() || '',
+      LDCP:     n(td[3]?.textContent || '0'),
+      OPEN:     n(td[4]?.textContent || '0'),
+      HIGH:     n(td[5]?.textContent || '0'),
+      LOW:      n(td[6]?.textContent || '0'),
+      CURRENT:  n(td[7]?.textContent || '0'),
+      CHANGE:   n(td[8]?.textContent || '0'),
+      CHANGE_P: parseFloat((td[9]?.textContent||'0').replace('%','').trim()) || 0,
+      VOLUME:   n(td[10]?.textContent || '0'),
     });
   });
-  return stocks;
+  return out;
 }
 
-// ── Fetch all ─────────────────────────────────────────
-async function fetchAll() {
-  const btn = document.getElementById('refreshBtn');
-  btn.classList.add('spinning');
+// ── Load data ─────────────────────────────────
+async function loadData() {
+  const ico = document.getElementById('refIco');
+  ico.classList.add('spin');
+  document.getElementById('refBtn').disabled = true;
   try {
-    const res  = await fetch(PROXY(MW_URL));
-    const json = await res.json();
-    const html = json.contents;
-    allStocks  = parsePSXTable(html);
+    const html = await fetchPSX();
+    stocks = parse(html);
 
-    if (allStocks.length === 0) {
-      // Fallback: try text/table parse differently
-      toast('Parsing issue — using cached data if available');
+    if (!stocks.length) {
+      toast('⚠ Data parse nahi hua — PSX site ka structure change ho gaya hoga');
+      return;
     }
 
     const now = new Date();
-    document.getElementById('lastFetchEl').textContent =
+    document.getElementById('updEl').textContent =
       'Updated ' + now.toLocaleTimeString('en-PK',{hour:'2-digit',minute:'2-digit'});
-    document.getElementById('footerCount').textContent =
-      allStocks.length + ' symbols loaded';
+    document.getElementById('footCnt').textContent = stocks.length + ' symbols';
 
+    renderTicker();
     renderDashboard();
     renderMW();
     renderPortfolio();
-    renderTicker();
-    renderSideIndices();
 
-    // Auto-refresh every 2 minutes
-    clearTimeout(autoRefreshTimer);
-    autoRefreshTimer = setTimeout(fetchAll, 120000);
+    clearTimeout(autoRef);
+    autoRef = setTimeout(loadData, 120000); // 2 min auto-refresh
 
   } catch(e) {
+    toast('❌ ' + e.message);
     console.error(e);
-    toast('⚠ Network error — check console');
-    // If we have stale data, render anyway
-    if (allStocks.length > 0) {
-      renderDashboard(); renderMW(); renderPortfolio();
-    }
   } finally {
-    btn.classList.remove('spinning');
+    ico.classList.remove('spin');
+    document.getElementById('refBtn').disabled = false;
   }
 }
 
-// ── Ticker tape ───────────────────────────────────────
+// ── Ticker ────────────────────────────────────
 function renderTicker() {
-  if (!allStocks.length) return;
-  const top = [...allStocks].sort((a,b)=>b.VOLUME-a.VOLUME).slice(0,20);
-  const items = top.map(s => {
-    const cls = s.CHANGE>=0 ? 'up' : 'down';
-    const sign = s.CHANGE>=0?'+':'';
-    return `<span class="ticker-item">
-      <span class="ticker-sym">${s.SYMBOL}</span>
-      <span class="ticker-price">${s.CURRENT.toFixed(2)}</span>
-      <span class="${cls}">${sign}${s.CHANGE.toFixed(2)} (${sign}${s.CHANGE_P.toFixed(2)}%)</span>
-    </span>`;
-  }).join('');
-  // Duplicate for seamless loop
-  document.getElementById('tickerInner').innerHTML = items + items;
+  const top = [...stocks].sort((a,b)=>b.VOLUME-a.VOLUME).slice(0,25);
+  const mkItem = s => {
+    const cls = s.CHANGE>0?'up':s.CHANGE<0?'down':'flat';
+    const sgn = s.CHANGE>0?'+':'';
+    return `<div class="tick"><b>${s.SYMBOL}</b><span>${s.CURRENT.toFixed(2)}</span><span class="${cls}">${sgn}${s.CHANGE.toFixed(2)} (${sgn}${s.CHANGE_P.toFixed(2)}%)</span></div>`;
+  };
+  const inner = top.map(mkItem).join('') ;
+  document.getElementById('tickerTrack').innerHTML = inner + inner;
 }
 
-// ── Dashboard ─────────────────────────────────────────
+// ── Dashboard ─────────────────────────────────
 function renderDashboard() {
-  if (!allStocks.length) return;
+  const gainers = stocks.filter(s=>s.CHANGE>0).length;
+  const losers  = stocks.filter(s=>s.CHANGE<0).length;
+  const vol     = stocks.reduce((a,s)=>a+s.VOLUME,0);
 
-  const gainers   = allStocks.filter(s=>s.CHANGE>0).length;
-  const losers    = allStocks.filter(s=>s.CHANGE<0).length;
-  const totalVol  = allStocks.reduce((a,s)=>a+s.VOLUME,0);
-  const kse100    = allStocks.filter(s=>s.SECTOR); // approximate
-
-  // Simulate index from weighted top stocks
-  const topByVol  = [...allStocks].sort((a,b)=>b.VOLUME-a.VOLUME).slice(0,100);
-  const avgChgPct = topByVol.reduce((a,s)=>a+s.CHANGE_P,0)/topByVol.length;
-
-  document.getElementById('metricsRow').innerHTML = `
-    <div class="metric-card">
-      <div class="metric-label">Active Symbols</div>
-      <div class="metric-val">${allStocks.length.toLocaleString()}</div>
-      <div class="metric-sub">Listed on PSX</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-label">Total Volume</div>
-      <div class="metric-val">${(totalVol/1e6).toFixed(0)}M</div>
-      <div class="metric-sub">Shares traded</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-label">Gainers</div>
-      <div class="metric-val pos">${gainers}</div>
-      <div class="metric-sub">of ${allStocks.length}</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-label">Losers</div>
-      <div class="metric-val neg">${losers}</div>
-      <div class="metric-sub">of ${allStocks.length}</div>
-    </div>
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card"><div class="stat-lbl">Active Stocks</div>
+      <div class="stat-val">${stocks.length.toLocaleString()}</div>
+      <div class="stat-sub">PSX listed</div></div>
+    <div class="stat-card"><div class="stat-lbl">Total Volume</div>
+      <div class="stat-val">${(vol/1e6).toFixed(1)}M</div>
+      <div class="stat-sub">Shares traded</div></div>
+    <div class="stat-card"><div class="stat-lbl">Gainers</div>
+      <div class="stat-val pos">${gainers}</div>
+      <div class="stat-sub">${((gainers/stocks.length)*100).toFixed(0)}% of all</div></div>
+    <div class="stat-card"><div class="stat-lbl">Losers</div>
+      <div class="stat-val neg">${losers}</div>
+      <div class="stat-sub">${((losers/stocks.length)*100).toFixed(0)}% of all</div></div>
   `;
 
-  renderMovers();
-
-  // Indices panel
-  const indices = [
-    { name:'KSE-100', desc:'Top 100 companies', chgPct: avgChgPct.toFixed(2) },
-    { name:'All Share', desc:'All PSX symbols',  chgPct: (avgChgPct*0.95).toFixed(2) },
-    { name:'KMI-30',   desc:'Shariah-compliant', chgPct: (avgChgPct*1.05).toFixed(2) },
+  // Avg % change for index proxy
+  const top100 = [...stocks].sort((a,b)=>b.VOLUME-a.VOLUME).slice(0,100);
+  const avg = top100.reduce((a,s)=>a+s.CHANGE_P,0)/top100.length;
+  const idxData = [
+    {name:'KSE-100', desc:'Top 100 by market cap', pct: avg},
+    {name:'KSE All Share', desc:'All listed stocks',  pct: avg * 0.97},
+    {name:'KMI-30', desc:'Shariah-compliant index', pct: avg * 1.03},
   ];
-  document.getElementById('indicesPanel').innerHTML = indices.map(idx => {
-    const pos = parseFloat(idx.chgPct) >= 0;
-    return `<div class="index-item">
+  document.getElementById('idxPanel').innerHTML = idxData.map(i=>{
+    const pos = i.pct >= 0;
+    return `<div class="idx-item">
+      <div><div class="idx-name">${i.name}</div><div class="idx-desc">${i.desc}</div></div>
       <div>
-        <div class="index-name">${idx.name}</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${idx.desc}</div>
-      </div>
-      <div>
-        <div class="index-val ${pos?'up':'down'}">${pos?'+':''}${idx.chgPct}%</div>
-        <div class="index-chg" style="color:var(--muted);">Avg change</div>
+        <div class="idx-pct ${pos?'up':'down'}">${pos?'+':''}${i.pct.toFixed(2)}%</div>
+        <div style="font-size:10px;color:var(--muted);text-align:right;">Avg move</div>
       </div>
     </div>`;
   }).join('');
-}
 
-function renderMovers() {
-  let data = [...allStocks];
-  if (moverTab==='gainers') data = data.filter(s=>s.CHANGE>0).sort((a,b)=>b.CHANGE_P-a.CHANGE_P).slice(0,10);
-  else if (moverTab==='losers') data = data.filter(s=>s.CHANGE<0).sort((a,b)=>a.CHANGE_P-b.CHANGE_P).slice(0,10);
-  else data = data.sort((a,b)=>b.VOLUME-a.VOLUME).slice(0,10);
-
-  document.getElementById('moversBody').innerHTML = data.length ? data.map(s=>{
-    const pos = s.CHANGE>=0;
-    const sign = pos?'+':'';
-    return `<tr>
-      <td style="padding-left:16px"><div class="sym-name">${s.SYMBOL}</div></td>
-      <td>${s.CURRENT.toFixed(2)}</td>
-      <td class="${pos?'up':'down'}">${sign}${s.CHANGE.toFixed(2)}</td>
-      <td><span class="pill ${pos?'pos':'neg'}">${sign}${s.CHANGE_P.toFixed(2)}%</span></td>
-      <td style="padding-right:16px">${fmtVol(s.VOLUME)}</td>
-    </tr>`;
-  }).join('') : '<tr><td colspan="5" class="empty-msg">No data</td></tr>';
-}
-
-function setMoverTab(tab, btn) {
-  moverTab = tab;
-  btn.closest('.mw-filters').querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
   renderMovers();
 }
 
-// ── Market Watch ──────────────────────────────────────
-function renderMW() {
-  let data = [...allStocks];
-  const q  = (document.getElementById('mwSearch')?.value||'').toUpperCase().trim();
-  if (q) data = data.filter(s => s.SYMBOL.includes(q));
-  if (mwFilter==='gainers')   data = data.filter(s=>s.CHANGE>0);
-  if (mwFilter==='losers')    data = data.filter(s=>s.CHANGE<0);
-  if (mwFilter==='unchanged') data = data.filter(s=>s.CHANGE===0);
+function renderMovers() {
+  let d = [...stocks];
+  if (movTab==='g') d = d.filter(s=>s.CHANGE>0).sort((a,b)=>b.CHANGE_P-a.CHANGE_P).slice(0,10);
+  else if (movTab==='l') d = d.filter(s=>s.CHANGE<0).sort((a,b)=>a.CHANGE_P-b.CHANGE_P).slice(0,10);
+  else d = d.sort((a,b)=>b.VOLUME-a.VOLUME).slice(0,10);
 
-  // Sort
-  data.sort((a,b) => {
+  document.getElementById('moversBody').innerHTML = d.length ? d.map(s=>{
+    const pos = s.CHANGE >= 0;
+    const sgn = pos?'+':'';
+    return `<tr>
+      <td><span class="sym-tag">${s.SYMBOL}</span></td>
+      <td>${s.CURRENT.toFixed(2)}</td>
+      <td class="${pos?'up':'down'}">${sgn}${s.CHANGE.toFixed(2)}</td>
+      <td><span class="badge ${pos?'pos':'neg'}">${sgn}${s.CHANGE_P.toFixed(2)}%</span></td>
+      <td>${fv(s.VOLUME)}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="5" class="loading-row">No data</td></tr>';
+}
+
+function setMovTab(t, btn) {
+  movTab = t;
+  btn.closest('.pills').querySelectorAll('.pill-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderMovers();
+}
+
+// ── Market Watch ──────────────────────────────
+function renderMW() {
+  let d = [...stocks];
+  const q = (document.getElementById('mwSearch')?.value||'').toUpperCase().trim();
+  if (q) d = d.filter(s=>s.SYMBOL.includes(q));
+  if (mwFilter==='up')   d = d.filter(s=>s.CHANGE>0);
+  if (mwFilter==='down') d = d.filter(s=>s.CHANGE<0);
+  if (mwFilter==='flat') d = d.filter(s=>s.CHANGE===0);
+  d.sort((a,b)=>{
     const va=a[mwSort.col], vb=b[mwSort.col];
     if (typeof va==='string') return va.localeCompare(vb)*mwSort.dir;
     return (va-vb)*mwSort.dir;
   });
-
-  document.getElementById('mwCount').textContent =
-    `${data.length} symbols` + (q ? ` matching "${q}"` : '');
-
-  document.getElementById('mwBody').innerHTML = data.length ? data.map(s=>{
-    const pos = s.CHANGE>=0;
-    const sign = pos?'+':'';
+  document.getElementById('mwCount').textContent = d.length + ' stocks';
+  document.getElementById('mwBody').innerHTML = d.length ? d.map(s=>{
+    const pos = s.CHANGE>0; const neg = s.CHANGE<0;
+    const sgn = pos?'+':'';
     return `<tr>
-      <td style="padding-left:16px"><b style="font-size:13px">${s.SYMBOL}</b></td>
+      <td><b style="font-size:13px">${s.SYMBOL}</b></td>
       <td>${s.LDCP.toFixed(2)}</td>
       <td>${s.OPEN.toFixed(2)}</td>
       <td class="${s.HIGH>s.LDCP?'up':''}">${s.HIGH.toFixed(2)}</td>
-      <td class="${s.LOW<s.LDCP?'down':''}">${s.LOW.toFixed(2)}</td>
+      <td class="${s.LOW<s.LDCP&&s.LOW>0?'down':''}">${s.LOW.toFixed(2)}</td>
       <td><b>${s.CURRENT.toFixed(2)}</b></td>
-      <td class="${pos?'up':'down'}">${sign}${s.CHANGE.toFixed(2)}</td>
-      <td><span class="pill ${pos?'pos':'neg'}">${sign}${s.CHANGE_P.toFixed(2)}%</span></td>
-      <td style="padding-right:16px">${fmtVol(s.VOLUME)}</td>
+      <td class="${pos?'up':neg?'down':''}">${sgn}${s.CHANGE.toFixed(2)}</td>
+      <td><span class="badge ${pos?'pos':neg?'neg':'flat'}">${sgn}${s.CHANGE_P.toFixed(2)}%</span></td>
+      <td>${fv(s.VOLUME)}</td>
     </tr>`;
-  }).join('') : '<tr><td colspan="9" class="empty-msg">No results</td></tr>';
+  }).join('') : '<tr><td colspan="9" class="loading-row">Koi result nahi mila</td></tr>';
 }
 
 function sortMW(col) {
-  if (mwSort.col===col) mwSort.dir *= -1;
-  else { mwSort.col=col; mwSort.dir=-1; }
-  document.querySelectorAll('#mwTable th').forEach(th => th.classList.remove('sorted'));
+  mwSort = { col, dir: mwSort.col===col ? -mwSort.dir : -1 };
   renderMW();
 }
-
-function setMWFilter(f, btn) {
+function setMWF(f, btn) {
   mwFilter = f;
-  btn.closest('.mw-filters').querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
+  btn.closest('.pills').querySelectorAll('.pill-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
   renderMW();
 }
 
-// ── Portfolio ─────────────────────────────────────────
-function getMktRate(sym) {
-  const s = allStocks.find(x=>x.SYMBOL===sym.toUpperCase());
-  return s ? s.CURRENT : null;
-}
-function getDayChgP(sym) {
-  const s = allStocks.find(x=>x.SYMBOL===sym.toUpperCase());
-  return s ? s.CHANGE_P : 0;
-}
+// ── Portfolio ─────────────────────────────────
+function mkt(sym) { return stocks.find(s=>s.SYMBOL===sym)?.CURRENT || null; }
+function dayP(sym){ return stocks.find(s=>s.SYMBOL===sym)?.CHANGE_P || 0; }
 
 function renderPortfolio() {
-  let rows = portHoldings.map(h => {
-    const mkt  = getMktRate(h.sym) || h.avgRate;
-    const mktVal = mkt * h.qty;
-    const cost   = h.avgRate * h.qty;
-    const unreal = mktVal - cost;
-    const pct    = ((mkt-h.avgRate)/h.avgRate)*100;
-    const dayChgP = getDayChgP(h.sym);
-    return { ...h, mkt, mktVal, cost, unreal, pct, dayChgP };
+  const rows = holdings.map(h=>{
+    const m   = mkt(h.sym) || h.avgRate;
+    const mv  = m * h.qty;
+    const c   = h.avgRate * h.qty;
+    const pnl = mv - c;
+    const pct = ((m - h.avgRate) / h.avgRate) * 100;
+    const dp  = dayP(h.sym);
+    return {...h, m, mv, c, pnl, pct, dp};
   });
 
-  const filtered = portFilter==='profit' ? rows.filter(r=>r.unreal>=0)
-                 : portFilter==='loss'   ? rows.filter(r=>r.unreal<0)
-                 : rows;
+  const tv   = rows.reduce((s,r)=>s+r.mv, 0);
+  const tc   = rows.reduce((s,r)=>s+r.c, 0);
+  const tpnl = tv - tc;
+  const ppct = tc>0?(tpnl/tc)*100:0;
+  const dchg = rows.reduce((s,r)=>s+(r.mv*r.dp/100),0);
+  const dpct = tv>0?(dchg/tv)*100:0;
 
-  const totalVal  = rows.reduce((s,r)=>s+r.mktVal,0);
-  const totalCost = rows.reduce((s,r)=>s+r.cost,0);
-  const totalPnl  = totalVal-totalCost;
-  const pnlPct    = totalCost>0?(totalPnl/totalCost)*100:0;
-  const dayChg    = rows.reduce((s,r)=>s+(r.mktVal*r.dayChgP/100),0);
-  const dayChgPct = totalVal>0?(dayChg/totalVal)*100:0;
+  const S = (id,v) => { const el=document.getElementById(id); if(el) el.textContent=v; };
+  const C = (id,cls) => { const el=document.getElementById(id); if(el){ el.className='stat-val'; if(cls) el.classList.add(cls); }};
 
-  const pf = (v,d=0) => (v<0?'-':'+') + 'PKR '+Math.abs(v).toLocaleString('en-PK',{minimumFractionDigits:d,maximumFractionDigits:d});
+  S('pv', tv>0 ? 'PKR '+Math.round(tv).toLocaleString('en-PK') : '—');
+  S('pc', tc>0 ? 'PKR '+Math.round(tc).toLocaleString('en-PK') : '—');
+  S('pp', tc>0 ? (tpnl>=0?'+':'')+Math.round(tpnl).toLocaleString('en-PK') : '—');
+  C('pp', tpnl>=0?'pos':'neg');
+  S('ppp', tc>0 ? (ppct>=0?'+':'')+ppct.toFixed(2)+'%' : '—');
+  S('pd', tc>0 ? (dchg>=0?'+':'')+Math.round(dchg).toLocaleString('en-PK') : '—');
+  C('pd', dchg>=0?'pos':'neg');
+  S('pdp', tc>0 ? (dpct>=0?'+':'')+dpct.toFixed(2)+'%' : '—');
 
-  const pm = (id,val,cls) => {
-    const el = document.getElementById(id);
-    if(el){ el.textContent=val; el.className='metric-val'+(cls?' '+cls:''); }
-  };
-
-  pm('pm-val',  totalVal>0  ? 'PKR '+Math.round(totalVal).toLocaleString('en-PK')  : '—', '');
-  pm('pm-cost', totalCost>0 ? 'PKR '+Math.round(totalCost).toLocaleString('en-PK') : '—', '');
-  pm('pm-pnl',  totalCost>0 ? pf(totalPnl)  : '—', totalPnl>=0?'pos':'neg');
-  pm('pm-day',  totalCost>0 ? pf(dayChg)    : '—', dayChg>=0?'pos':'neg');
-
-  const pnlPctEl = document.getElementById('pm-pnlp');
-  if(pnlPctEl) pnlPctEl.textContent = totalCost>0?(pnlPct>=0?'+':'')+pnlPct.toFixed(2)+'%':'—';
-  const dayPctEl = document.getElementById('pm-dayp');
-  if(dayPctEl) dayPctEl.textContent = totalCost>0?(dayChgPct>=0?'+':'')+dayChgPct.toFixed(2)+'%':'—';
-
-  // Alloc bar
-  const COLORS=['#3b82f6','#22c55e','#f59e0b','#ef4444','#14b8a6','#a78bfa','#fb923c','#e879f9'];
+  // Alloc
   const bar = document.getElementById('allocBar');
-  const leg = document.getElementById('allocItems');
-  if(bar && rows.length) {
+  const leg = document.getElementById('allocLeg');
+  if (rows.length) {
     bar.innerHTML = rows.map((r,i)=>{
-      const pct = totalVal>0?(r.mktVal/totalVal)*100:0;
-      return `<div class="alloc-seg" style="width:${pct.toFixed(1)}%;background:${COLORS[i%COLORS.length]}"></div>`;
+      const p = tv>0?(r.mv/tv)*100:0;
+      return `<div class="alloc-seg" style="width:${p.toFixed(1)}%;background:${COLORS[i%COLORS.length]}"></div>`;
     }).join('');
     leg.innerHTML = rows.map((r,i)=>{
-      const pct = totalVal>0?(r.mktVal/totalVal)*100:0;
-      return `<div class="alloc-item"><div class="alloc-dot" style="background:${COLORS[i%COLORS.length]}"></div>${r.sym} ${pct.toFixed(1)}%</div>`;
+      const p = tv>0?(r.mv/tv)*100:0;
+      return `<div class="al-item"><div class="al-dot" style="background:${COLORS[i%COLORS.length]}"></div>${r.sym} ${p.toFixed(1)}%</div>`;
     }).join('');
-  } else if(bar) {
-    bar.innerHTML=''; leg.innerHTML='<span style="color:var(--muted);font-size:12px;">Add holdings to see allocation</span>';
+  } else {
+    bar.innerHTML='<div style="width:100%;background:var(--bg3)"></div>';
+    leg.innerHTML='<span style="color:var(--muted);font-size:12px">Add holdings to see allocation</span>';
   }
 
-  // Table
-  document.getElementById('portBody').innerHTML = filtered.length ? filtered.map((r,i)=>{
-    const pos = r.unreal>=0;
-    const dpos = r.dayChgP>=0;
-    const sign = pos?'+':'';
+  // Filter
+  const shown = portF==='profit' ? rows.filter(r=>r.pnl>=0)
+              : portF==='loss'   ? rows.filter(r=>r.pnl<0)
+              : rows;
+
+  document.getElementById('portBody').innerHTML = shown.length ? shown.map(r=>{
+    const pos=r.pnl>=0; const dpos=r.dp>=0;
+    const sgn=pos?'+':''; const dsgn=dpos?'+':'';
+    const found = mkt(r.sym) !== null;
     return `<tr>
-      <td style="padding-left:16px"><b>${r.sym}</b>${getMktRate(r.sym)?'':' <span style="font-size:10px;color:var(--amber)">⚠ not found</span>'}</td>
+      <td><b>${r.sym}</b>${!found&&stocks.length?' <span style="color:var(--amber);font-size:10px">⚠ not found</span>':''}</td>
       <td>${r.qty.toLocaleString('en-PK')}</td>
       <td>${r.avgRate.toFixed(2)}</td>
-      <td>${r.mkt.toFixed(2)}</td>
-      <td>PKR ${Math.round(r.mktVal).toLocaleString('en-PK')}</td>
-      <td class="${pos?'up':'down'}">${sign}${Math.round(r.unreal).toLocaleString('en-PK')}</td>
-      <td><span class="pill ${pos?'pos':'neg'}">${sign}${r.pct.toFixed(1)}%</span></td>
-      <td class="${dpos?'up':'down'}">${dpos?'+':''}${r.dayChgP.toFixed(2)}%</td>
-      <td style="padding-right:16px"><button class="del-btn" onclick="removeHolding(${portHoldings.findIndex(h=>h.sym===r.sym&&h.avgRate===r.avgRate)})" title="Remove">✕</button></td>
+      <td>${r.m.toFixed(2)}</td>
+      <td>PKR ${Math.round(r.mv).toLocaleString('en-PK')}</td>
+      <td class="${pos?'up':'down'}">${sgn}${Math.round(r.pnl).toLocaleString('en-PK')}</td>
+      <td><span class="badge ${pos?'pos':'neg'}">${sgn}${r.pct.toFixed(1)}%</span></td>
+      <td class="${dpos?'up':'down'}">${dsgn}${r.dp.toFixed(2)}%</td>
+      <td><button class="del-btn" onclick="delH('${r.sym}',${r.avgRate})" title="Remove">✕</button></td>
     </tr>`;
-  }).join('') : `<tr><td colspan="9" class="empty-msg">${portHoldings.length?'No results for filter':'Add your first holding below ↓'}</td></tr>`;
+  }).join('') : `<tr><td colspan="9" class="loading-row">${holdings.length?'Filter mein koi result nahi':'Pehli holding add karein ↓'}</td></tr>`;
 }
 
 function addHolding() {
-  const sym  = document.getElementById('inpSym').value.trim().toUpperCase();
-  const qty  = parseInt(document.getElementById('inpQty').value);
-  const avg  = parseFloat(document.getElementById('inpAvg').value);
-  if (!sym||!qty||!avg||qty<=0||avg<=0) { toast('⚠ Sab fields sahi se bharein'); return; }
-  portHoldings.push({ sym, qty, avgRate: avg });
-  savePort();
-  document.getElementById('inpSym').value='';
-  document.getElementById('inpQty').value='';
-  document.getElementById('inpAvg').value='';
+  const sym  = document.getElementById('fSym').value.trim().toUpperCase();
+  const qty  = parseInt(document.getElementById('fQty').value);
+  const rate = parseFloat(document.getElementById('fRate').value);
+  if (!sym||!qty||!rate||qty<=0||rate<=0) { toast('⚠ Sab fields fill karein'); return; }
+  holdings.push({sym, qty, avgRate:rate});
+  save();
+  document.getElementById('fSym').value='';
+  document.getElementById('fQty').value='';
+  document.getElementById('fRate').value='';
   renderPortfolio();
   toast('✓ ' + sym + ' add ho gaya');
 }
 
-function removeHolding(i) {
-  if (i<0||i>=portHoldings.length) return;
-  const sym = portHoldings[i].sym;
-  portHoldings.splice(i,1);
-  savePort(); renderPortfolio();
+function delH(sym, rate) {
+  const i = holdings.findIndex(h=>h.sym===sym&&h.avgRate===rate);
+  if (i<0) return;
+  holdings.splice(i,1); save(); renderPortfolio();
   toast(sym + ' remove ho gaya');
 }
 
-function clearAll() {
-  if (!portHoldings.length) return;
+function clearAllH() {
+  if (!holdings.length) return;
   if (!confirm('Sab holdings delete karna chahte hain?')) return;
-  portHoldings=[]; savePort(); renderPortfolio();
-  toast('Portfolio clear ho gaya');
+  holdings=[]; save(); renderPortfolio();
 }
 
-function savePort() { localStorage.setItem('tvpk_holdings', JSON.stringify(portHoldings)); }
-
-function setPortFilter(f, btn) {
-  portFilter=f;
-  btn.closest('.mw-filters').querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
+function setPF(f, btn) {
+  portF=f;
+  btn.closest('.pills').querySelectorAll('.pill-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
   renderPortfolio();
 }
 
 function exportCSV() {
-  if (!portHoldings.length) { toast('Portfolio empty hai'); return; }
-  const rows = portHoldings.map(h=>{
-    const mkt=getMktRate(h.sym)||h.avgRate;
-    const mktVal=mkt*h.qty; const cost=h.avgRate*h.qty; const pnl=mktVal-cost;
-    return [h.sym,h.qty,h.avgRate,mkt,Math.round(mktVal),Math.round(pnl),((mkt-h.avgRate)/h.avgRate*100).toFixed(2)+'%'].join(',');
+  if (!holdings.length) { toast('Portfolio empty hai'); return; }
+  const rows = holdings.map(h=>{
+    const m=mkt(h.sym)||h.avgRate;
+    const mv=m*h.qty; const pnl=mv-h.avgRate*h.qty;
+    return [h.sym,h.qty,h.avgRate,m.toFixed(2),Math.round(mv),Math.round(pnl),((m-h.avgRate)/h.avgRate*100).toFixed(2)+'%'].join(',');
   });
-  const csv = 'Symbol,Qty,Avg Rate,Mkt Rate,Mkt Value,Unrealized P&L,Return%\n'+rows.join('\n');
-  const a = document.createElement('a');
-  a.href = 'data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
-  a.download = 'portfolio_'+new Date().toISOString().slice(0,10)+'.csv';
+  const csv='Symbol,Qty,Avg Rate,Mkt Rate,Mkt Value,Unrealized P&L,Return%\n'+rows.join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='portfolio_'+new Date().toISOString().slice(0,10)+'.csv';
   a.click();
   toast('CSV download ho raha hai');
 }
 
-// ── Side indices ──────────────────────────────────────
-function renderSideIndices() {
-  if (!allStocks.length) return;
-  const topByVol = [...allStocks].sort((a,b)=>b.VOLUME-a.VOLUME).slice(0,100);
-  const avg = topByVol.reduce((a,s)=>a+s.CHANGE_P,0)/topByVol.length;
-  document.getElementById('sideIndices').innerHTML = [
-    { name:'KSE-100', chg: avg },
-    { name:'All Share', chg: avg*0.95 },
-    { name:'KMI-30',   chg: avg*1.05 },
-  ].map(i=>{
-    const pos=i.chg>=0;
-    return `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);">
-      <span style="color:var(--text)">${i.name}</span>
-      <span class="${pos?'up':'down'}">${pos?'+':''}${i.chg.toFixed(2)}%</span>
-    </div>`;
-  }).join('');
-}
+function save() { localStorage.setItem('tvpk_h', JSON.stringify(holdings)); }
 
-// ── Tab navigation ────────────────────────────────────
-function showTab(name, btn) {
-  document.querySelectorAll('.tab-content>div').forEach(d=>d.classList.remove('active'));
-  document.getElementById('tab-'+name).classList.add('active');
-  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+// ── Tabs ─────────────────────────────────────
+function goTab(name, btn) {
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('show'));
+  document.getElementById('tab-'+name).classList.add('show');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   if (name==='portfolio') renderPortfolio();
   if (name==='marketwatch') renderMW();
 }
 
-// ── Helpers ───────────────────────────────────────────
-function fmtVol(v) {
+// ── Helpers ───────────────────────────────────
+function fv(v) {
   if (v>=1e7) return (v/1e6).toFixed(1)+'M';
-  if (v>=1e3) return (v/1e3).toFixed(0)+'K';
-  return v.toString();
+  if (v>=1e4) return (v/1e3).toFixed(0)+'K';
+  return v.toLocaleString('en-PK');
 }
 
+let _toastT;
 function toast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg; el.classList.add('show');
-  setTimeout(()=>el.classList.remove('show'), 2500);
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(_toastT);
+  _toastT=setTimeout(()=>el.classList.remove('show'), 3000);
 }
 
-// ── Init ──────────────────────────────────────────────
-fetchAll();
+// ── Start ─────────────────────────────────────
+loadData();
 </script>
 </body>
 </html>
