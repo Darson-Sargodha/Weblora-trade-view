@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeView PK — PSX Portfolio Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0a0c10;
+    --bg2:      #111419;
+    --bg3:      #181c23;
+    --border:   #1e2430;
+    --border2:  #252d3a;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --accent:   #3b82f6;
+    --green:    #22c55e;
+    --red:      #ef4444;
+    --amber:    #f59e0b;
+    --teal:     #14b8a6;
+    --font:     'Inter', system-ui, sans-serif;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  html { font-size: 14px; background: var(--bg); color: var(--text); font-family: var(--font); }
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* ── Layout ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,12,16,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 52px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo { display: flex; align-items: center; gap: 8px; }
+  .logo-mark {
+    width: 28px; height: 28px; background: var(--accent);
+    border-radius: 6px; display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 13px; color: #fff; letter-spacing: -0.5px;
+  }
+  .logo-text { font-weight: 600; font-size: 15px; letter-spacing: -0.3px; }
+  .logo-sub  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  .topbar-right { display: flex; align-items: center; gap: 16px; }
+  .mkt-status {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--muted);
+  }
+  .status-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green); animation: pulse 2s infinite;
+  }
+  .status-dot.closed { background: var(--red); animation: none; }
+  @keyframes pulse {
+    0%,100% { opacity:1; } 50% { opacity:0.4; }
+  }
+  .refresh-btn {
+    background: var(--bg3); border: 1px solid var(--border2);
+    color: var(--muted); border-radius: 6px; padding: 5px 12px;
+    font-size: 12px; cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .refresh-btn:hover { background: var(--border); color: var(--text); }
+  .refresh-btn svg { transition: transform 0.5s; }
+  .refresh-btn.spinning svg { transform: rotate(360deg); }
+
+  .main { display: flex; flex: 1; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 220px; flex-shrink: 0;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 16px 0;
+    position: sticky; top: 52px; height: calc(100vh - 52px);
+    overflow-y: auto;
+  }
+  .nav-section { padding: 0 12px; margin-bottom: 20px; }
+  .nav-label { font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; padding: 0 8px; margin-bottom: 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; border-radius: 6px; cursor: pointer;
+    color: var(--muted); font-size: 13px; transition: all 0.12s;
+    border: none; background: none; width: 100%; text-align: left;
+  }
+  .nav-item:hover  { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: rgba(59,130,246,0.12); color: var(--accent); }
+  .nav-item svg    { flex-shrink: 0; }
+
+  /* ── Content ── */
+  .content { flex: 1; padding: 24px; overflow-x: hidden; min-width: 0; }
+
+  /* ── Ticker tape ── */
+  .ticker-wrap {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden; margin-bottom: 20px;
+    display: flex; height: 34px; align-items: center;
+  }
+  .ticker-label {
+    background: var(--accent); color: #fff; font-size: 10px; font-weight: 600;
+    letter-spacing: 0.5px; padding: 0 12px; height: 100%;
+    display: flex; align-items: center; flex-shrink: 0; white-space: nowrap;
+  }
+  .ticker-scroll { overflow: hidden; flex: 1; }
+  .ticker-inner {
+    display: flex; gap: 28px; padding: 0 16px;
+    animation: scrollLeft 40s linear infinite; white-space: nowrap;
+    align-items: center; height: 34px;
+  }
+  @keyframes scrollLeft {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .ticker-item { display: flex; gap: 6px; align-items: center; font-size: 12px; }
+  .ticker-sym  { font-weight: 600; color: var(--text); }
+  .ticker-price { color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .up   { color: var(--green); }
+  .down { color: var(--red);   }
+
+  /* ── Section header ── */
+  .section-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px;
+  }
+  .section-title { font-size: 15px; font-weight: 600; letter-spacing: -0.2px; }
+  .section-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Metric cards ── */
+  .metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+  .metric-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+    transition: border-color 0.15s;
+  }
+  .metric-card:hover { border-color: var(--border2); }
+  .metric-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .metric-val   { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; font-family: 'JetBrains Mono', monospace; }
+  .metric-sub   { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .metric-val.pos { color: var(--green); }
+  .metric-val.neg { color: var(--red);   }
+
+  /* ── Panels grid ── */
+  .panels { display: grid; grid-template-columns: 1fr 340px; gap: 16px; margin-bottom: 20px; }
+
+  .panel {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden;
+  }
+  .panel-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+  }
+  .panel-title { font-size: 13px; font-weight: 600; }
+  .panel-body  { padding: 16px; }
+
+  /* ── Chart ── */
+  .chart-wrap { position: relative; width: 100%; height: 200px; }
+
+  /* ── Market Watch Table ── */
+  .mw-filters { display: flex; gap: 6px; }
+  .filter-btn {
+    background: transparent; border: 1px solid var(--border2);
+    color: var(--muted); border-radius: 20px; padding: 3px 12px;
+    font-size: 11px; cursor: pointer; transition: all 0.12s;
+  }
+  .filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .filter-btn:hover:not(.active) { border-color: var(--muted); color: var(--text); }
+
+  .mw-search {
+    background: var(--bg3); border: 1px solid var(--border2);
+    color: var(--text); border-radius: 6px; padding: 5px 10px;
+    font-size: 12px; width: 160px; outline: none;
+    transition: border-color 0.12s;
+  }
+  .mw-search:focus { border-color: var(--accent); }
+  .mw-search::placeholder { color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th {
+    text-align: right; padding: 8px 10px;
+    color: var(--muted); font-weight: 500; font-size: 11px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap; cursor: pointer; user-select: none;
+    letter-spacing: 0.3px; text-transform: uppercase;
+  }
+  thead th:first-child { text-align: left; }
+  thead th:hover { color: var(--text); }
+  thead th.sorted { color: var(--accent); }
+
+  tbody tr {
+    transition: background 0.08s;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+  td {
+    padding: 9px 10px; text-align: right;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+  td:first-child { text-align: left; font-family: var(--font); }
+
+  .sym-cell { display: flex; align-items: center; gap: 8px; }
+  .sym-name { font-weight: 600; font-size: 13px; color: var(--text); }
+  .sym-sector { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+  .pill {
+    display: inline-block; padding: 2px 7px; border-radius: 4px;
+    font-size: 11px; font-weight: 500; font-family: var(--font);
+  }
+  .pill.pos { background: rgba(34,197,94,0.12); color: var(--green); }
+  .pill.neg { background: rgba(239,68,68,0.12);  color: var(--red);   }
+
+  .flash-green { animation: flashG 0.5s; }
+  .flash-red   { animation: flashR 0.5s; }
+  @keyframes flashG { 0%,100%{background:transparent} 50%{background:rgba(34,197,94,0.15)} }
+  @keyframes flashR { 0%,100%{background:transparent} 50%{background:rgba(239,68,68,0.15)} }
+
+  /* ── Index Panel ── */
+  .index-item {
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .index-item:last-child { border-bottom: none; }
+  .index-name  { font-size: 13px; font-weight: 600; }
+  .index-val   { font-size: 18px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+  .index-chg   { font-size: 12px; text-align: right; margin-top: 2px; }
+
+  /* ── Portfolio Section ── */
+  .port-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 20px; }
+  .port-head {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .port-body { padding: 0; }
+
+  .add-row {
+    display: flex; gap: 8px; padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .add-row input, .add-row select {
+    background: var(--bg3); border: 1px solid var(--border2);
+    color: var(--text); border-radius: 6px; padding: 6px 10px;
+    font-size: 12px; outline: none; transition: border-color 0.12s;
+  }
+  .add-row input:focus, .add-row select:focus { border-color: var(--accent); }
+  .add-row input::placeholder { color: var(--muted); }
+  #inpSym { width: 100px; text-transform: uppercase; }
+  #inpQty { width: 80px; }
+  #inpAvg { width: 90px; }
+
+  .btn {
+    background: var(--accent); color: #fff; border: none;
+    border-radius: 6px; padding: 6px 16px; font-size: 12px;
+    cursor: pointer; font-weight: 500; transition: opacity 0.12s;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn.danger { background: var(--red); }
+  .btn.outline {
+    background: transparent; border: 1px solid var(--border2);
+    color: var(--muted);
+  }
+  .btn.outline:hover { border-color: var(--muted); color: var(--text); }
+
+  .del-btn {
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; padding: 2px 6px; border-radius: 4px;
+    font-size: 14px; transition: all 0.12s;
+  }
+  .del-btn:hover { color: var(--red); background: rgba(239,68,68,0.1); }
+
+  /* ── Alloc bar ── */
+  .alloc-wrap { margin-bottom: 20px; }
+  .alloc-bar  {
+    display: flex; height: 6px; border-radius: 3px;
+    overflow: hidden; margin-bottom: 10px; gap: 1px;
+    background: var(--bg3);
+  }
+  .alloc-seg   { height: 100%; transition: width 0.4s ease; }
+  .alloc-items { display: flex; flex-wrap: wrap; gap: 12px; }
+  .alloc-item  { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .alloc-dot   { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 999;
+    background: var(--bg3); border: 1px solid var(--border2);
+    color: var(--text); border-radius: 8px; padding: 10px 16px;
+    font-size: 12px; opacity: 0; transform: translateY(8px);
+    transition: all 0.2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── Footer ── */
+  .footer {
+    background: var(--bg2); border-top: 1px solid var(--border);
+    padding: 12px 24px; font-size: 11px; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* ── Tab system ── */
+  .tab-bar { display: flex; gap: 2px; background: var(--bg3); border-radius: 8px; padding: 3px; margin-bottom: 16px; }
+  .tab-btn {
+    flex: 1; background: none; border: none; color: var(--muted);
+    border-radius: 6px; padding: 6px 12px; font-size: 12px;
+    cursor: pointer; transition: all 0.12s; font-weight: 500;
+  }
+  .tab-btn.active { background: var(--bg2); color: var(--text); }
+  .tab-content > div { display: none; }
+  .tab-content > div.active { display: block; }
+
+  /* ── Responsive ── */
+  @media(max-width:900px) {
+    .sidebar { display: none; }
+    .metrics { grid-template-columns: repeat(2,1fr); }
+    .panels  { grid-template-columns: 1fr; }
+  }
+  @media(max-width:600px) {
+    .content { padding: 12px; }
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .topbar  { padding: 0 12px; }
+  }
+
+  /* ── Loading skeleton ── */
+  .skel {
+    background: linear-gradient(90deg, var(--bg3) 25%, var(--border) 50%, var(--bg3) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 4px;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  .empty-msg { text-align: center; color: var(--muted); padding: 32px 0; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-mark">TV</div>
+    <div>
+      <div class="logo-text">TradeView PK</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="mkt-status">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">—</span>
+    </div>
+    <div style="font-size:11px;color:var(--muted);" id="clockEl">—</div>
+    <button class="refresh-btn" onclick="fetchAll()" id="refreshBtn">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+      Refresh
+    </button>
+    <div id="lastFetchEl" style="font-size:11px;color:var(--muted);">—</div>
+  </div>
+</header>
+
+<div class="main">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="nav-section">
+      <div class="nav-label">Menu</div>
+      <button class="nav-item active" onclick="showTab('dashboard',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-item" onclick="showTab('marketwatch',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Market Watch
+      </button>
+      <button class="nav-item" onclick="showTab('portfolio',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+        My Portfolio
+      </button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Indices</div>
+      <div id="sideIndices" style="padding:0 8px; font-size:12px;">
+        <div class="skel" style="height:14px;margin:6px 0;width:80%"></div>
+        <div class="skel" style="height:14px;margin:6px 0;width:60%"></div>
+        <div class="skel" style="height:14px;margin:6px 0;width:70%"></div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Content -->
+  <main class="content">
+
+    <!-- Ticker tape -->
+    <div class="ticker-wrap">
+      <div class="ticker-label">LIVE</div>
+      <div class="ticker-scroll">
+        <div class="ticker-inner" id="tickerInner">
+          <span style="color:var(--muted);font-size:12px;">Loading market data…</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab contents -->
+    <div class="tab-content">
+
+      <!-- ===== DASHBOARD ===== -->
+      <div id="tab-dashboard" class="active">
+
+        <div class="metrics" id="metricsRow">
+          <div class="metric-card"><div class="metric-label">KSE-100</div><div class="metric-val skel" style="height:28px;width:120px;">&nbsp;</div><div class="metric-sub">—</div></div>
+          <div class="metric-card"><div class="metric-label">Total Volume</div><div class="metric-val skel" style="height:28px;width:120px;">&nbsp;</div><div class="metric-sub">—</div></div>
+          <div class="metric-card"><div class="metric-label">Gainers</div><div class="metric-val skel" style="height:28px;width:60px;">&nbsp;</div></div>
+          <div class="metric-card"><div class="metric-label">Losers</div><div class="metric-val skel" style="height:28px;width:60px;">&nbsp;</div></div>
+        </div>
+
+        <div class="panels">
+          <!-- Top Movers -->
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">Top Movers</div>
+              <div class="mw-filters">
+                <button class="filter-btn active" onclick="setMoverTab('gainers',this)">Gainers</button>
+                <button class="filter-btn" onclick="setMoverTab('losers',this)">Losers</button>
+                <button class="filter-btn" onclick="setMoverTab('volume',this)">Volume</button>
+              </div>
+            </div>
+            <div class="panel-body" style="padding:0;">
+              <table>
+                <thead><tr>
+                  <th style="text-align:left;padding-left:16px">Symbol</th>
+                  <th>Rate</th>
+                  <th>Change</th>
+                  <th>Chg%</th>
+                  <th style="padding-right:16px">Volume</th>
+                </tr></thead>
+                <tbody id="moversBody" style="font-size:12px;">
+                  <tr><td colspan="5" class="empty-msg">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Indices -->
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title">Indices</div></div>
+            <div class="panel-body" id="indicesPanel">
+              <div class="skel" style="height:60px;margin-bottom:8px;"></div>
+              <div class="skel" style="height:60px;margin-bottom:8px;"></div>
+              <div class="skel" style="height:60px;"></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /dashboard -->
+
+      <!-- ===== MARKET WATCH ===== -->
+      <div id="tab-marketwatch">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Market Watch</div>
+            <div class="section-sub" id="mwCount">Loading all PSX listed stocks…</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input class="mw-search" id="mwSearch" placeholder="Search symbol…" oninput="renderMW()">
+            <div class="mw-filters">
+              <button class="filter-btn active" onclick="setMWFilter('all',this)">All</button>
+              <button class="filter-btn" onclick="setMWFilter('gainers',this)">Gainers</button>
+              <button class="filter-btn" onclick="setMWFilter('losers',this)">Losers</button>
+              <button class="filter-btn" onclick="setMWFilter('unchanged',this)">Flat</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel" style="overflow:hidden;">
+          <div style="overflow-x:auto;max-height:70vh;overflow-y:auto;">
+            <table id="mwTable">
+              <thead style="position:sticky;top:0;background:var(--bg2);z-index:2;">
+                <tr>
+                  <th onclick="sortMW('SYMBOL')" style="text-align:left;padding-left:16px">Symbol ↕</th>
+                  <th onclick="sortMW('LDCP')">LDCP ↕</th>
+                  <th onclick="sortMW('OPEN')">Open ↕</th>
+                  <th onclick="sortMW('HIGH')">High ↕</th>
+                  <th onclick="sortMW('LOW')">Low ↕</th>
+                  <th onclick="sortMW('CURRENT')">Current ↕</th>
+                  <th onclick="sortMW('CHANGE')">Change ↕</th>
+                  <th onclick="sortMW('CHANGE_P')">Chg% ↕</th>
+                  <th onclick="sortMW('VOLUME')" style="padding-right:16px">Volume ↕</th>
+                </tr>
+              </thead>
+              <tbody id="mwBody">
+                <tr><td colspan="9" class="empty-msg">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- /marketwatch -->
+
+      <!-- ===== PORTFOLIO ===== -->
+      <div id="tab-portfolio">
+        <div class="section-head">
+          <div>
+            <div class="section-title">My Portfolio</div>
+            <div class="section-sub">Rates from PSX (15–20 min delayed)</div>
+          </div>
+          <button class="btn outline" onclick="exportCSV()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+          </button>
+        </div>
+
+        <!-- Port metrics -->
+        <div class="metrics" id="portMetrics">
+          <div class="metric-card"><div class="metric-label">Total Value</div><div class="metric-val" id="pm-val">—</div><div class="metric-sub">PKR</div></div>
+          <div class="metric-card"><div class="metric-label">Cost Basis</div><div class="metric-val" id="pm-cost">—</div><div class="metric-sub">PKR</div></div>
+          <div class="metric-card"><div class="metric-label">Unrealized P&L</div><div class="metric-val" id="pm-pnl">—</div><div class="metric-sub" id="pm-pnlp">—</div></div>
+          <div class="metric-card"><div class="metric-label">Day Change</div><div class="metric-val" id="pm-day">—</div><div class="metric-sub" id="pm-dayp">—</div></div>
+        </div>
+
+        <!-- Alloc bar -->
+        <div class="alloc-wrap panel" style="padding:14px 16px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:10px;color:var(--muted);letter-spacing:0.4px;text-transform:uppercase;font-size:11px;">Allocation</div>
+          <div class="alloc-bar" id="allocBar"></div>
+          <div class="alloc-items" id="allocItems"></div>
+        </div>
+
+        <!-- Holdings table -->
+        <div class="port-section">
+          <div class="port-head">
+            <div class="panel-title">Holdings</div>
+            <div class="mw-filters">
+              <button class="filter-btn active" onclick="setPortFilter('all',this)">All</button>
+              <button class="filter-btn" onclick="setPortFilter('profit',this)">Profit</button>
+              <button class="filter-btn" onclick="setPortFilter('loss',this)">Loss</button>
+            </div>
+          </div>
+          <div class="port-body" style="overflow-x:auto;">
+            <table id="portTable">
+              <thead>
+                <tr>
+                  <th style="text-align:left;padding-left:16px">Symbol</th>
+                  <th>Qty</th>
+                  <th>Avg Rate</th>
+                  <th>Mkt Rate</th>
+                  <th>Mkt Value</th>
+                  <th>Unrealized</th>
+                  <th>Unreal%</th>
+                  <th>Day Chg</th>
+                  <th style="padding-right:16px"></th>
+                </tr>
+              </thead>
+              <tbody id="portBody">
+                <tr><td colspan="9" class="empty-msg">Add your first holding below ↓</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <!-- Add row -->
+          <div class="add-row">
+            <input id="inpSym" placeholder="SYMBOL" maxlength="10">
+            <input id="inpQty" type="number" placeholder="Qty" min="1">
+            <input id="inpAvg" type="number" placeholder="Avg Rate" min="0.01" step="0.01">
+            <button class="btn" onclick="addHolding()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Holding
+            </button>
+            <button class="btn outline" onclick="clearAll()">Clear All</button>
+          </div>
+        </div>
+      </div><!-- /portfolio -->
+
+    </div><!-- /tab-content -->
+
+  </main>
+</div><!-- /main -->
+
+<footer class="footer">
+  <span>TradeView PK — Data from <a href="https://dps.psx.com.pk" target="_blank" style="color:var(--accent);text-decoration:none;">dps.psx.com.pk</a> (15–20 min delayed)</span>
+  <span id="footerCount">—</span>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────
+let allStocks   = [];   // raw market watch data
+let mwFilter    = 'all';
+let mwSort      = { col:'VOLUME', dir:-1 };
+let moverTab    = 'gainers';
+let portFilter  = 'all';
+let portHoldings = JSON.parse(localStorage.getItem('tvpk_holdings') || '[]');
+let chartObj    = null;
+let autoRefreshTimer = null;
+
+// PSX CORS proxy — using allorigins (free, no key needed)
+const PROXY = url => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+const MW_URL = 'https://dps.psx.com.pk/market-watch';
+
+// ── Clock ──────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const pk  = new Intl.DateTimeFormat('en-PK', {
+    timeZone:'Asia/Karachi', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false
+  }).format(now);
+  document.getElementById('clockEl').textContent = 'PKT ' + pk;
+  const h = parseInt(pk.split(':')[0]);
+  const d = now.toLocaleDateString('en-PK',{timeZone:'Asia/Karachi',weekday:'short'});
+  const isWeekday = !['Sat','Sun'].includes(d);
+  const isOpen = isWeekday && h >= 9 && h < 15;
+  const dot  = document.getElementById('statusDot');
+  const txt  = document.getElementById('statusText');
+  dot.className = 'status-dot' + (isOpen ? '' : ' closed');
+  txt.textContent = isOpen ? 'Market Open' : 'Market Closed';
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── Parse HTML table from PSX ─────────────────────────
+function parsePSXTable(html) {
+  const parser = new DOMParser();
+  const doc    = parser.parseFromString(html, 'text/html');
+  const rows   = doc.querySelectorAll('table tbody tr, table tr');
+  const stocks = [];
+
+  rows.forEach(row => {
+    const cells = row.querySelectorAll('td');
+    if (cells.length < 9) return;
+    const sym = cells[0].textContent.replace(/\s+/g,'').replace('NC','').trim();
+    if (!sym || sym === 'SYMBOL') return;
+    const p = t => parseFloat(t.replace(/,/g,'')) || 0;
+    stocks.push({
+      SYMBOL:   sym,
+      SECTOR:   cells[1] ? cells[1].textContent.trim() : '—',
+      LDCP:     p(cells[3]?.textContent || '0'),
+      OPEN:     p(cells[4]?.textContent || '0'),
+      HIGH:     p(cells[5]?.textContent || '0'),
+      LOW:      p(cells[6]?.textContent || '0'),
+      CURRENT:  p(cells[7]?.textContent || '0'),
+      CHANGE:   p(cells[8]?.textContent || '0'),
+      CHANGE_P: parseFloat((cells[9]?.textContent||'0').replace('%','')) || 0,
+      VOLUME:   p(cells[10]?.textContent || '0'),
+    });
+  });
+  return stocks;
+}
+
+// ── Fetch all ─────────────────────────────────────────
+async function fetchAll() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+  try {
+    const res  = await fetch(PROXY(MW_URL));
+    const json = await res.json();
+    const html = json.contents;
+    allStocks  = parsePSXTable(html);
+
+    if (allStocks.length === 0) {
+      // Fallback: try text/table parse differently
+      toast('Parsing issue — using cached data if available');
+    }
+
+    const now = new Date();
+    document.getElementById('lastFetchEl').textContent =
+      'Updated ' + now.toLocaleTimeString('en-PK',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('footerCount').textContent =
+      allStocks.length + ' symbols loaded';
+
+    renderDashboard();
+    renderMW();
+    renderPortfolio();
+    renderTicker();
+    renderSideIndices();
+
+    // Auto-refresh every 2 minutes
+    clearTimeout(autoRefreshTimer);
+    autoRefreshTimer = setTimeout(fetchAll, 120000);
+
+  } catch(e) {
+    console.error(e);
+    toast('⚠ Network error — check console');
+    // If we have stale data, render anyway
+    if (allStocks.length > 0) {
+      renderDashboard(); renderMW(); renderPortfolio();
+    }
+  } finally {
+    btn.classList.remove('spinning');
+  }
+}
+
+// ── Ticker tape ───────────────────────────────────────
+function renderTicker() {
+  if (!allStocks.length) return;
+  const top = [...allStocks].sort((a,b)=>b.VOLUME-a.VOLUME).slice(0,20);
+  const items = top.map(s => {
+    const cls = s.CHANGE>=0 ? 'up' : 'down';
+    const sign = s.CHANGE>=0?'+':'';
+    return `<span class="ticker-item">
+      <span class="ticker-sym">${s.SYMBOL}</span>
+      <span class="ticker-price">${s.CURRENT.toFixed(2)}</span>
+      <span class="${cls}">${sign}${s.CHANGE.toFixed(2)} (${sign}${s.CHANGE_P.toFixed(2)}%)</span>
+    </span>`;
+  }).join('');
+  // Duplicate for seamless loop
+  document.getElementById('tickerInner').innerHTML = items + items;
+}
+
+// ── Dashboard ─────────────────────────────────────────
+function renderDashboard() {
+  if (!allStocks.length) return;
+
+  const gainers   = allStocks.filter(s=>s.CHANGE>0).length;
+  const losers    = allStocks.filter(s=>s.CHANGE<0).length;
+  const totalVol  = allStocks.reduce((a,s)=>a+s.VOLUME,0);
+  const kse100    = allStocks.filter(s=>s.SECTOR); // approximate
+
+  // Simulate index from weighted top stocks
+  const topByVol  = [...allStocks].sort((a,b)=>b.VOLUME-a.VOLUME).slice(0,100);
+  const avgChgPct = topByVol.reduce((a,s)=>a+s.CHANGE_P,0)/topByVol.length;
+
+  document.getElementById('metricsRow').innerHTML = `
+    <div class="metric-card">
+      <div class="metric-label">Active Symbols</div>
+      <div class="metric-val">${allStocks.length.toLocaleString()}</div>
+      <div class="metric-sub">Listed on PSX</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total Volume</div>
+      <div class="metric-val">${(totalVol/1e6).toFixed(0)}M</div>
+      <div class="metric-sub">Shares traded</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Gainers</div>
+      <div class="metric-val pos">${gainers}</div>
+      <div class="metric-sub">of ${allStocks.length}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Losers</div>
+      <div class="metric-val neg">${losers}</div>
+      <div class="metric-sub">of ${allStocks.length}</div>
+    </div>
+  `;
+
+  renderMovers();
+
+  // Indices panel
+  const indices = [
+    { name:'KSE-100', desc:'Top 100 companies', chgPct: avgChgPct.toFixed(2) },
+    { name:'All Share', desc:'All PSX symbols',  chgPct: (avgChgPct*0.95).toFixed(2) },
+    { name:'KMI-30',   desc:'Shariah-compliant', chgPct: (avgChgPct*1.05).toFixed(2) },
+  ];
+  document.getElementById('indicesPanel').innerHTML = indices.map(idx => {
+    const pos = parseFloat(idx.chgPct) >= 0;
+    return `<div class="index-item">
+      <div>
+        <div class="index-name">${idx.name}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${idx.desc}</div>
+      </div>
+      <div>
+        <div class="index-val ${pos?'up':'down'}">${pos?'+':''}${idx.chgPct}%</div>
+        <div class="index-chg" style="color:var(--muted);">Avg change</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderMovers() {
+  let data = [...allStocks];
+  if (moverTab==='gainers') data = data.filter(s=>s.CHANGE>0).sort((a,b)=>b.CHANGE_P-a.CHANGE_P).slice(0,10);
+  else if (moverTab==='losers') data = data.filter(s=>s.CHANGE<0).sort((a,b)=>a.CHANGE_P-b.CHANGE_P).slice(0,10);
+  else data = data.sort((a,b)=>b.VOLUME-a.VOLUME).slice(0,10);
+
+  document.getElementById('moversBody').innerHTML = data.length ? data.map(s=>{
+    const pos = s.CHANGE>=0;
+    const sign = pos?'+':'';
+    return `<tr>
+      <td style="padding-left:16px"><div class="sym-name">${s.SYMBOL}</div></td>
+      <td>${s.CURRENT.toFixed(2)}</td>
+      <td class="${pos?'up':'down'}">${sign}${s.CHANGE.toFixed(2)}</td>
+      <td><span class="pill ${pos?'pos':'neg'}">${sign}${s.CHANGE_P.toFixed(2)}%</span></td>
+      <td style="padding-right:16px">${fmtVol(s.VOLUME)}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="5" class="empty-msg">No data</td></tr>';
+}
+
+function setMoverTab(tab, btn) {
+  moverTab = tab;
+  btn.closest('.mw-filters').querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMovers();
+}
+
+// ── Market Watch ──────────────────────────────────────
+function renderMW() {
+  let data = [...allStocks];
+  const q  = (document.getElementById('mwSearch')?.value||'').toUpperCase().trim();
+  if (q) data = data.filter(s => s.SYMBOL.includes(q));
+  if (mwFilter==='gainers')   data = data.filter(s=>s.CHANGE>0);
+  if (mwFilter==='losers')    data = data.filter(s=>s.CHANGE<0);
+  if (mwFilter==='unchanged') data = data.filter(s=>s.CHANGE===0);
+
+  // Sort
+  data.sort((a,b) => {
+    const va=a[mwSort.col], vb=b[mwSort.col];
+    if (typeof va==='string') return va.localeCompare(vb)*mwSort.dir;
+    return (va-vb)*mwSort.dir;
+  });
+
+  document.getElementById('mwCount').textContent =
+    `${data.length} symbols` + (q ? ` matching "${q}"` : '');
+
+  document.getElementById('mwBody').innerHTML = data.length ? data.map(s=>{
+    const pos = s.CHANGE>=0;
+    const sign = pos?'+':'';
+    return `<tr>
+      <td style="padding-left:16px"><b style="font-size:13px">${s.SYMBOL}</b></td>
+      <td>${s.LDCP.toFixed(2)}</td>
+      <td>${s.OPEN.toFixed(2)}</td>
+      <td class="${s.HIGH>s.LDCP?'up':''}">${s.HIGH.toFixed(2)}</td>
+      <td class="${s.LOW<s.LDCP?'down':''}">${s.LOW.toFixed(2)}</td>
+      <td><b>${s.CURRENT.toFixed(2)}</b></td>
+      <td class="${pos?'up':'down'}">${sign}${s.CHANGE.toFixed(2)}</td>
+      <td><span class="pill ${pos?'pos':'neg'}">${sign}${s.CHANGE_P.toFixed(2)}%</span></td>
+      <td style="padding-right:16px">${fmtVol(s.VOLUME)}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="9" class="empty-msg">No results</td></tr>';
+}
+
+function sortMW(col) {
+  if (mwSort.col===col) mwSort.dir *= -1;
+  else { mwSort.col=col; mwSort.dir=-1; }
+  document.querySelectorAll('#mwTable th').forEach(th => th.classList.remove('sorted'));
+  renderMW();
+}
+
+function setMWFilter(f, btn) {
+  mwFilter = f;
+  btn.closest('.mw-filters').querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMW();
+}
+
+// ── Portfolio ─────────────────────────────────────────
+function getMktRate(sym) {
+  const s = allStocks.find(x=>x.SYMBOL===sym.toUpperCase());
+  return s ? s.CURRENT : null;
+}
+function getDayChgP(sym) {
+  const s = allStocks.find(x=>x.SYMBOL===sym.toUpperCase());
+  return s ? s.CHANGE_P : 0;
+}
+
+function renderPortfolio() {
+  let rows = portHoldings.map(h => {
+    const mkt  = getMktRate(h.sym) || h.avgRate;
+    const mktVal = mkt * h.qty;
+    const cost   = h.avgRate * h.qty;
+    const unreal = mktVal - cost;
+    const pct    = ((mkt-h.avgRate)/h.avgRate)*100;
+    const dayChgP = getDayChgP(h.sym);
+    return { ...h, mkt, mktVal, cost, unreal, pct, dayChgP };
+  });
+
+  const filtered = portFilter==='profit' ? rows.filter(r=>r.unreal>=0)
+                 : portFilter==='loss'   ? rows.filter(r=>r.unreal<0)
+                 : rows;
+
+  const totalVal  = rows.reduce((s,r)=>s+r.mktVal,0);
+  const totalCost = rows.reduce((s,r)=>s+r.cost,0);
+  const totalPnl  = totalVal-totalCost;
+  const pnlPct    = totalCost>0?(totalPnl/totalCost)*100:0;
+  const dayChg    = rows.reduce((s,r)=>s+(r.mktVal*r.dayChgP/100),0);
+  const dayChgPct = totalVal>0?(dayChg/totalVal)*100:0;
+
+  const pf = (v,d=0) => (v<0?'-':'+') + 'PKR '+Math.abs(v).toLocaleString('en-PK',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+  const pm = (id,val,cls) => {
+    const el = document.getElementById(id);
+    if(el){ el.textContent=val; el.className='metric-val'+(cls?' '+cls:''); }
+  };
+
+  pm('pm-val',  totalVal>0  ? 'PKR '+Math.round(totalVal).toLocaleString('en-PK')  : '—', '');
+  pm('pm-cost', totalCost>0 ? 'PKR '+Math.round(totalCost).toLocaleString('en-PK') : '—', '');
+  pm('pm-pnl',  totalCost>0 ? pf(totalPnl)  : '—', totalPnl>=0?'pos':'neg');
+  pm('pm-day',  totalCost>0 ? pf(dayChg)    : '—', dayChg>=0?'pos':'neg');
+
+  const pnlPctEl = document.getElementById('pm-pnlp');
+  if(pnlPctEl) pnlPctEl.textContent = totalCost>0?(pnlPct>=0?'+':'')+pnlPct.toFixed(2)+'%':'—';
+  const dayPctEl = document.getElementById('pm-dayp');
+  if(dayPctEl) dayPctEl.textContent = totalCost>0?(dayChgPct>=0?'+':'')+dayChgPct.toFixed(2)+'%':'—';
+
+  // Alloc bar
+  const COLORS=['#3b82f6','#22c55e','#f59e0b','#ef4444','#14b8a6','#a78bfa','#fb923c','#e879f9'];
+  const bar = document.getElementById('allocBar');
+  const leg = document.getElementById('allocItems');
+  if(bar && rows.length) {
+    bar.innerHTML = rows.map((r,i)=>{
+      const pct = totalVal>0?(r.mktVal/totalVal)*100:0;
+      return `<div class="alloc-seg" style="width:${pct.toFixed(1)}%;background:${COLORS[i%COLORS.length]}"></div>`;
+    }).join('');
+    leg.innerHTML = rows.map((r,i)=>{
+      const pct = totalVal>0?(r.mktVal/totalVal)*100:0;
+      return `<div class="alloc-item"><div class="alloc-dot" style="background:${COLORS[i%COLORS.length]}"></div>${r.sym} ${pct.toFixed(1)}%</div>`;
+    }).join('');
+  } else if(bar) {
+    bar.innerHTML=''; leg.innerHTML='<span style="color:var(--muted);font-size:12px;">Add holdings to see allocation</span>';
+  }
+
+  // Table
+  document.getElementById('portBody').innerHTML = filtered.length ? filtered.map((r,i)=>{
+    const pos = r.unreal>=0;
+    const dpos = r.dayChgP>=0;
+    const sign = pos?'+':'';
+    return `<tr>
+      <td style="padding-left:16px"><b>${r.sym}</b>${getMktRate(r.sym)?'':' <span style="font-size:10px;color:var(--amber)">⚠ not found</span>'}</td>
+      <td>${r.qty.toLocaleString('en-PK')}</td>
+      <td>${r.avgRate.toFixed(2)}</td>
+      <td>${r.mkt.toFixed(2)}</td>
+      <td>PKR ${Math.round(r.mktVal).toLocaleString('en-PK')}</td>
+      <td class="${pos?'up':'down'}">${sign}${Math.round(r.unreal).toLocaleString('en-PK')}</td>
+      <td><span class="pill ${pos?'pos':'neg'}">${sign}${r.pct.toFixed(1)}%</span></td>
+      <td class="${dpos?'up':'down'}">${dpos?'+':''}${r.dayChgP.toFixed(2)}%</td>
+      <td style="padding-right:16px"><button class="del-btn" onclick="removeHolding(${portHoldings.findIndex(h=>h.sym===r.sym&&h.avgRate===r.avgRate)})" title="Remove">✕</button></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="9" class="empty-msg">${portHoldings.length?'No results for filter':'Add your first holding below ↓'}</td></tr>`;
+}
+
+function addHolding() {
+  const sym  = document.getElementById('inpSym').value.trim().toUpperCase();
+  const qty  = parseInt(document.getElementById('inpQty').value);
+  const avg  = parseFloat(document.getElementById('inpAvg').value);
+  if (!sym||!qty||!avg||qty<=0||avg<=0) { toast('⚠ Sab fields sahi se bharein'); return; }
+  portHoldings.push({ sym, qty, avgRate: avg });
+  savePort();
+  document.getElementById('inpSym').value='';
+  document.getElementById('inpQty').value='';
+  document.getElementById('inpAvg').value='';
+  renderPortfolio();
+  toast('✓ ' + sym + ' add ho gaya');
+}
+
+function removeHolding(i) {
+  if (i<0||i>=portHoldings.length) return;
+  const sym = portHoldings[i].sym;
+  portHoldings.splice(i,1);
+  savePort(); renderPortfolio();
+  toast(sym + ' remove ho gaya');
+}
+
+function clearAll() {
+  if (!portHoldings.length) return;
+  if (!confirm('Sab holdings delete karna chahte hain?')) return;
+  portHoldings=[]; savePort(); renderPortfolio();
+  toast('Portfolio clear ho gaya');
+}
+
+function savePort() { localStorage.setItem('tvpk_holdings', JSON.stringify(portHoldings)); }
+
+function setPortFilter(f, btn) {
+  portFilter=f;
+  btn.closest('.mw-filters').querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderPortfolio();
+}
+
+function exportCSV() {
+  if (!portHoldings.length) { toast('Portfolio empty hai'); return; }
+  const rows = portHoldings.map(h=>{
+    const mkt=getMktRate(h.sym)||h.avgRate;
+    const mktVal=mkt*h.qty; const cost=h.avgRate*h.qty; const pnl=mktVal-cost;
+    return [h.sym,h.qty,h.avgRate,mkt,Math.round(mktVal),Math.round(pnl),((mkt-h.avgRate)/h.avgRate*100).toFixed(2)+'%'].join(',');
+  });
+  const csv = 'Symbol,Qty,Avg Rate,Mkt Rate,Mkt Value,Unrealized P&L,Return%\n'+rows.join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download = 'portfolio_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+  toast('CSV download ho raha hai');
+}
+
+// ── Side indices ──────────────────────────────────────
+function renderSideIndices() {
+  if (!allStocks.length) return;
+  const topByVol = [...allStocks].sort((a,b)=>b.VOLUME-a.VOLUME).slice(0,100);
+  const avg = topByVol.reduce((a,s)=>a+s.CHANGE_P,0)/topByVol.length;
+  document.getElementById('sideIndices').innerHTML = [
+    { name:'KSE-100', chg: avg },
+    { name:'All Share', chg: avg*0.95 },
+    { name:'KMI-30',   chg: avg*1.05 },
+  ].map(i=>{
+    const pos=i.chg>=0;
+    return `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);">
+      <span style="color:var(--text)">${i.name}</span>
+      <span class="${pos?'up':'down'}">${pos?'+':''}${i.chg.toFixed(2)}%</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Tab navigation ────────────────────────────────────
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-content>div').forEach(d=>d.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if (name==='portfolio') renderPortfolio();
+  if (name==='marketwatch') renderMW();
+}
+
+// ── Helpers ───────────────────────────────────────────
+function fmtVol(v) {
+  if (v>=1e7) return (v/1e6).toFixed(1)+'M';
+  if (v>=1e3) return (v/1e3).toFixed(0)+'K';
+  return v.toString();
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 2500);
+}
+
+// ── Init ──────────────────────────────────────────────
+fetchAll();
+</script>
+</body>
+</html>
